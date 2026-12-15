@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "gitlab-many-pipelines-read-complete",
+      "kind": "fix",
+      "area": "projects",
+      "title": "On GitLab, a merge request with many pipelines reads its checks complete",
+      "body": "A GitLab merge request with more pipelines than the head reading opens commits for (more than six), such as one that has run many pipelines across branches and merge trains, now reads its checks as complete once the newest pipeline on each ref is read. Before, such a merge request was read as incomplete forever, so its card never showed merge readiness and any wait on its checks never finished.",
+      "noPicture": "No screen changes: a merge card that stayed silent on the missing checks now shows them.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

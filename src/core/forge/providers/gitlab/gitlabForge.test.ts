@@ -649,6 +649,58 @@ describe("GitLabForge", () => {
     ).toBe(true);
   });
 
+  // INF-3653: a merge request with more pipelines than the merged-result commit
+  // read budget (strength !3653 had 31) must still read complete: the budget
+  // bounds the commit reads, not the pipeline count, and head-sha pipelines
+  // spend none of it.
+  it("reads a merge request with more pipelines than the commit budget complete (INF-3653)", async () => {
+    const head = request().sha;
+    const pipelines = Array.from({ length: 31 }, (_, index) => ({
+      id: 100 + index,
+      project_id: 99,
+      sha: head,
+      ref: "fm/task-1",
+      status: "success",
+      source: "merge_request_event",
+    }));
+    const { forge, fetcher } = forgeAnswering((_method, path) => {
+      if (path.endsWith("/merge_requests/4/pipelines")) return Response.json(pipelines);
+      return Response.json([]);
+    });
+    const checks = await forge.checks({ number: 4, branch: "fm/task-1", headSha: head, url: null });
+    expect(checks.complete).toBe(true);
+    expect(
+      fetcher.mock.calls.filter(([input]) => String(input).includes("/repository/commits/")),
+    ).toHaveLength(0);
+  });
+
+  // INF-3653: the budget still bounds the commit reads. When more merged-result
+  // pipelines of one merge request need a read than it allows, the read says
+  // incomplete after opening the budget's worth, no more.
+  it("reads a merge request whose merged-result pipelines exhaust the commit budget incomplete (INF-3653)", async () => {
+    const head = request().sha;
+    const other = "b".repeat(40);
+    const pipelines = Array.from({ length: 7 }, (_, index) => ({
+      id: 200 + index,
+      project_id: 99,
+      sha: other,
+      ref: "refs/merge-requests/4/merge",
+      status: "running",
+      source: "merge_request_event",
+    }));
+    const { forge, fetcher } = forgeAnswering((_method, path) => {
+      if (path.endsWith("/merge_requests/4/pipelines")) return Response.json(pipelines);
+      if (path.includes("/repository/commits/"))
+        return Response.json({ parent_ids: ["c".repeat(40)] });
+      return Response.json([]);
+    });
+    const checks = await forge.checks({ number: 4, branch: "fm/task-1", headSha: head, url: null });
+    expect(checks.complete).toBe(false);
+    expect(
+      fetcher.mock.calls.filter(([input]) => String(input).includes("/repository/commits/")),
+    ).toHaveLength(6);
+  });
+
   // The team queue the app once shipped left its files in a project; the
   // app reads only whether they are still there, for its one offer to remove
   // them (docs/forge.md, "A project that still carries the team queue's files").

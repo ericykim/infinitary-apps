@@ -371,15 +371,17 @@ export class GitLabForge implements Forge {
     const onHead = await this.pipelines(
       `${this.sourcePath()}/pipelines?sha=${encodeURIComponent(head)}&per_page=100`,
     );
-    const counted = await this.headPipelines([...ofRequest, ...onHead], head, iid, {
-      newestOnEachRef: true,
-    });
+    // Completeness rests on the list reads not being paginated away and on the
+    // head reading not exhausting its merge-commit budget (INF-3653), never on
+    // how many pipelines the merge request has.
+    const { counted, readsExhausted } = await this.headPipelines(
+      [...ofRequest, ...onHead],
+      head,
+      iid,
+      { newestOnEachRef: true },
+    );
     const items: ForgeCheck[] = [];
-    let complete =
-      ofRequest.length < 100 &&
-      onHead.length < 100 &&
-      new Map([...ofRequest, ...onHead].map((pipeline) => [pipeline.id, pipeline])).size <=
-        MAX_MERGE_COMMIT_READS;
+    let complete = ofRequest.length < 100 && onHead.length < 100 && !readsExhausted;
     for (const pipeline of counted) {
       const read = await this.pipelineChecks(pipeline, counted.length > 1);
       items.push(...read.items);
@@ -402,7 +404,7 @@ export class GitLabForge implements Forge {
     const onHead = await this.pipelines(
       `${this.sourcePath()}/pipelines?sha=${encodeURIComponent(change.headSha)}&per_page=100`,
     );
-    const counted = await this.headPipelines([...ofRequest, ...onHead], change.headSha, iid, {
+    const { counted } = await this.headPipelines([...ofRequest, ...onHead], change.headSha, iid, {
       newestOnEachRef: false,
     });
     const refused: string[] = [];
@@ -832,13 +834,18 @@ export class GitLabForge implements Forge {
    * earlier one there is set aside, the way a rerun's newest attempt decides
    * on GitHub; one from another source neither stands for its ref nor is set
    * aside.
+   *
+   * Returns `readsExhausted` when the loop met more merged-result or merge-train
+   * pipelines of this merge request than its `MAX_MERGE_COMMIT_READS` budget
+   * could open, so a later one may have been set aside unread and `checks` can
+   * call its read incomplete (INF-3653).
    */
   private async headPipelines(
     listed: PipelineJson[],
     head: string,
     iid: number | undefined,
     { newestOnEachRef }: { newestOnEachRef: boolean },
-  ): Promise<PipelineJson[]> {
+  ): Promise<{ counted: PipelineJson[]; readsExhausted: boolean }> {
     const byId = new Map(listed.map((pipeline) => [pipeline.id, pipeline]));
     // GitLab numbers pipelines in the order it creates them: a higher id started later.
     const newestFirst = [...byId.values()].sort((a, b) => b.id - a.id);
@@ -846,6 +853,7 @@ export class GitLabForge implements Forge {
     /** Refs, by project, whose newest own pipeline for the head already stands for them. */
     const decided = new Set<string>();
     let opened = 0;
+    let readsExhausted = false;
     for (const pipeline of newestFirst) {
       const ref = `${this.pipelineProject(pipeline)} ${pipeline.ref}`;
       const own = pipeline.source !== undefined && REF_STATUS_SOURCES.has(pipeline.source);
@@ -855,14 +863,17 @@ export class GitLabForge implements Forge {
         const merge = MERGE_REQUEST_REF.exec(pipeline.ref);
         if (!merge || iid === undefined || Number(merge[1]) !== iid || merge[2] === "head")
           continue;
-        if (opened >= MAX_MERGE_COMMIT_READS) continue;
+        if (opened >= MAX_MERGE_COMMIT_READS) {
+          readsExhausted = true;
+          continue;
+        }
         opened += 1;
         if (!(await this.mergesHead(pipeline.sha, head, this.pipelineProject(pipeline)))) continue;
       }
       counted.push(pipeline);
       if (own) decided.add(ref);
     }
-    return counted.sort((a, b) => a.id - b.id);
+    return { counted: counted.sort((a, b) => a.id - b.id), readsExhausted };
   }
 
   private pipelineProject(pipeline: PipelineJson): string {
