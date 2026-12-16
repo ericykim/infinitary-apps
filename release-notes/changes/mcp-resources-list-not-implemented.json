@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "mcp-resources-list-not-implemented",
+      "kind": "fix",
+      "area": "settings",
+      "title": "An MCP server that does not answer its resource list is added with its tools",
+      "body": "When you add an MCP server that says it has resources and answers the request for their list as a method it does not have, Infinitary now adds it with the tools it lists. Before, adding it failed and said nothing answers at that address, so a server you had just signed in to could not be added at all.",
+      "noPicture": "No view changes: the Integrations form adds the server with the tools it lists, as it does for any other MCP server.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

@@ -218,12 +218,17 @@ export type NotesHttpServer = {
 /**
  * `guard` sees each request first and answers it itself when it returns
  * true: a server that asks for a sign-in (`mcpSignInStandIn.ts`).
+ *
+ * `options.resourcesList: "not-found"` is a server that declares resources
+ * and answers `resources/list` with HTTP 404 and JSON-RPC "Method not
+ * found", the way Replit's MCP server does.
  */
 export async function serveNotesHttp(
   era: StandInEra,
   notebooks: () => string[] = () => [],
   guard?: (request: IncomingMessage, reply: ServerResponse) => boolean,
   offered: () => readonly string[] = () => [NOTES_URI],
+  options: { resourcesList?: "not-found" } = {},
 ): Promise<NotesHttpServer> {
   const book: NotesBook = { notes: [...SAMPLE_NOTES] };
   let tell: () => void;
@@ -304,9 +309,21 @@ export async function serveNotesHttp(
       const text = Buffer.concat(chunks).toString("utf8");
       const body = text ? JSON.parse(text) : undefined;
       const call = body as {
+        id?: string | number;
         method?: string;
         params?: { name?: string; arguments?: { text?: string } };
       };
+      if (options.resourcesList === "not-found" && call?.method === "resources/list") {
+        reply.writeHead(404, { "content-type": "application/json" });
+        reply.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: call.id ?? null,
+            error: { code: -32601, message: "Method not found" },
+          }),
+        );
+        return;
+      }
       if (dropAdd && call?.method === "tools/call" && call.params?.name === NOTES_ADD_TOOL) {
         dropAdd = false;
         book.notes.push(call.params.arguments?.text ?? "");

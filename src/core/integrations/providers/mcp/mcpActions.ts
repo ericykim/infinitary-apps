@@ -5,6 +5,7 @@ import type {
   Resource,
   Tool,
 } from "@modelcontextprotocol/client";
+import { METHOD_NOT_FOUND, ProtocolError, SdkHttpError } from "@modelcontextprotocol/client";
 import { cutText, cutTextEnd } from "@shared/textCut";
 import { z } from "zod";
 import type { IntegrationActionSpec, IntegrationAnswer, IntegrationEventSpec } from "../../binding";
@@ -26,7 +27,10 @@ const RESOURCES_NAMED = 20;
 export async function listed(client: Client): Promise<{
   tools: Tool[];
   resources: Resource[];
-  /** The server declares resources (`capabilities.resources`), whether or not it lists any now. */
+  /**
+   * The server serves resources (`capabilities.resources`), whether or not it
+   * lists any now; a server that answers no such method serves none.
+   */
   declared: boolean;
   subscribe: boolean;
 }> {
@@ -41,20 +45,43 @@ export async function listed(client: Client): Promise<{
     } while (cursor);
   }
   const resources: Resource[] = [];
+  let served = capabilities.resources !== undefined;
   if (capabilities.resources) {
-    let cursor: string | undefined;
-    do {
-      const page = await client.listResources(cursor ? { cursor } : undefined);
-      resources.push(...page.resources);
-      cursor = page.nextCursor;
-    } while (cursor);
+    try {
+      let cursor: string | undefined;
+      do {
+        const page = await client.listResources(cursor ? { cursor } : undefined);
+        resources.push(...page.resources);
+        cursor = page.nextCursor;
+      } while (cursor);
+    } catch (error) {
+      // A server can declare resources in its capabilities and still answer
+      // `resources/list` as a method it does not have, as Replit's does with
+      // HTTP 404: it has none to list, and its tools are still its own.
+      if (!methodNotFound(error)) throw error;
+      served = false;
+    }
   }
   return {
     tools,
     resources,
-    declared: capabilities.resources !== undefined,
-    subscribe: capabilities.resources?.subscribe === true,
+    declared: served,
+    subscribe: served && capabilities.resources?.subscribe === true,
   };
+}
+
+/** Whether an answer says the server has no such method: JSON-RPC -32601, sent as its reply or mapped to HTTP 404. */
+function methodNotFound(error: unknown): boolean {
+  if (ProtocolError.isInstance(error) && error.code === METHOD_NOT_FOUND) return true;
+  if (!SdkHttpError.isInstance(error)) return false;
+  const text = (error.data as { text?: unknown }).text;
+  if (typeof text !== "string") return false;
+  try {
+    const answer = JSON.parse(text) as { error?: { code?: unknown } };
+    return answer.error?.code === METHOD_NOT_FOUND;
+  } catch {
+    return false;
+  }
 }
 
 /**

@@ -207,6 +207,35 @@ describe.each(["legacy", "modern"] as const)("atomic %s stand-in notes", (era) =
   });
 });
 
+// Replit's MCP server declares resources and answers `resources/list` with HTTP
+// 404 and "Method not found"; the server still connects with its tools.
+it("connects a server that declares resources but answers resources/list as a method it lacks", async () => {
+  const root = scratchDir("mcp-resources-not-found-");
+  const { service, close } = serviceIn(root);
+  const http = await serveNotesHttp("modern", undefined, undefined, undefined, {
+    resourcesList: "not-found",
+  });
+  opened.push({ service, http, close });
+
+  const { id, view } = await service.add("mcp", { name: "Replit", runs: http.url });
+  const row = view.integrations.find((entry) => entry.id === id);
+  expect(row).toMatchObject({ name: "Replit", health: "ok" });
+  expect(row?.actions.map(({ name }) => name)).toEqual(["list_notes", "get_note", "add_note"]);
+  expect(row?.events).toBeUndefined();
+
+  // Its tools answer, which is what the person added it for.
+  allowIntegrationReads(service);
+  const listed = await service.call(
+    task,
+    "Replit",
+    "list_notes",
+    {},
+    "To perform the task’s requested action.",
+  );
+  expect(listed.refused).toBeUndefined();
+  expect(listed.text).toContain(`1. ${SAMPLE_NOTES[0]}`);
+});
+
 // INF-882: upgrading an existing connection must change only its name,
 // not a pending request's destination, its keys, settings or event identity.
 it("keeps an old MCP ask and its event on the server after the GitHub name repair", async () => {
