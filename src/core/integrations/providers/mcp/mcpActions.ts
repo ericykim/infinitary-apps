@@ -55,9 +55,9 @@ export async function listed(client: Client): Promise<{
         cursor = page.nextCursor;
       } while (cursor);
     } catch (error) {
-      // A server can declare resources in its capabilities and still answer
-      // `resources/list` as a method it does not have, as Replit's does with
-      // HTTP 404: it has none to list, and its tools are still its own.
+      // Some servers declare resources and then answer `resources/list` as a
+      // method they do not have, some of them under HTTP 404. The address is
+      // answering: treat the capability as absent so its tools still connect.
       if (!methodNotFound(error)) throw error;
       served = false;
     }

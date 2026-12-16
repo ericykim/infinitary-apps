@@ -207,8 +207,8 @@ describe.each(["legacy", "modern"] as const)("atomic %s stand-in notes", (era) =
   });
 });
 
-// Replit's MCP server declares resources and answers `resources/list` with HTTP
-// 404 and "Method not found"; the server still connects with its tools.
+// A server can declare resources and answer `resources/list` as a method it
+// lacks, some of them under HTTP 404; it still connects with its tools.
 it("connects a server that declares resources but answers resources/list as a method it lacks", async () => {
   const root = scratchDir("mcp-resources-not-found-");
   const { service, close } = serviceIn(root);
@@ -217,9 +217,9 @@ it("connects a server that declares resources but answers resources/list as a me
   });
   opened.push({ service, http, close });
 
-  const { id, view } = await service.add("mcp", { name: "Replit", runs: http.url });
+  const { id, view } = await service.add("mcp", { name: "Notes", runs: http.url });
   const row = view.integrations.find((entry) => entry.id === id);
-  expect(row).toMatchObject({ name: "Replit", health: "ok" });
+  expect(row).toMatchObject({ name: "Notes", health: "ok" });
   expect(row?.actions.map(({ name }) => name)).toEqual(["list_notes", "get_note", "add_note"]);
   expect(row?.events).toBeUndefined();
 
@@ -227,7 +227,7 @@ it("connects a server that declares resources but answers resources/list as a me
   allowIntegrationReads(service);
   const listed = await service.call(
     task,
-    "Replit",
+    "Notes",
     "list_notes",
     {},
     "To perform the task’s requested action.",

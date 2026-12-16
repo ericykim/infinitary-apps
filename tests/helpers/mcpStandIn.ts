@@ -221,7 +221,7 @@ export type NotesHttpServer = {
  *
  * `options.resourcesList: "not-found"` is a server that declares resources
  * and answers `resources/list` with HTTP 404 and JSON-RPC "Method not
- * found", the way Replit's MCP server does.
+ * found", as some servers do.
  */
 export async function serveNotesHttp(
   era: StandInEra,
