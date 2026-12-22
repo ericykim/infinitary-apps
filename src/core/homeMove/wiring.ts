@@ -335,6 +335,7 @@ export function outgoingHomeMove(
       return {
         providers: there.accounts.map((account) => account.providerId),
         forges: (there.forges?.signIns ?? []).map((signIn) => signIn.host),
+        customLinks: there.customLinks ?? [],
       };
     },
     sshComputers: () =>

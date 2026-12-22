@@ -34,8 +34,16 @@ export async function signInsLine(
   name: string,
 ): Promise<{ gaps: HomeMoveGap[]; missing?: SignInsMissing }> {
   const there = await host.signInsThere?.(deviceId).catch(() => null);
+  // A linked custom connection counts as present there for its linked models.
+  const linked = new Set(
+    (there?.customLinks ?? []).flatMap((link) =>
+      there?.providers.includes(link.remoteProviderId) ? [link.homeProviderId] : [],
+    ),
+  );
   const lacking = {
-    providers: host.providers().filter((p) => !there?.providers.includes(p.id)),
+    providers: host
+      .providers()
+      .filter((p) => !there?.providers.includes(p.id) && !linked.has(p.id)),
     forges: host
       .forges()
       .filter((f) => !there?.forges.includes(f.host))
