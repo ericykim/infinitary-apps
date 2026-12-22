@@ -188,8 +188,8 @@ export type OutgoingHost = {
   ) => Promise<
     (Record<"providers" | "forges", string[]> & { customLinks?: CustomLinkMirror[] }) | null
   >;
-  /** The provider of the model the first mate runs on, or null while it has not chosen one. */
-  firstMateProvider?: () => string | null;
+  /** The model the first mate runs on, or null while it has not chosen one. */
+  firstMateModel?: () => { provider: string; id: string } | null;
   /** The computers that reach this home only through its own SSH connection. */
   sshComputers: () => { id: string; name: string }[];
   secretsKept: () => boolean;

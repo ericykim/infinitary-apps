@@ -1,6 +1,6 @@
 // INA-12: links pair a home custom connection and a work computer's own by address, protocol and model ids.
 import { type CustomApiView, customApiViewSchema } from "@shared/customApi";
-import { type CustomLink, type CustomLinkMirror, customLinkMirror } from "@shared/customLink";
+import type { CustomLink, CustomLinkMirror } from "@shared/customLink";
 import type { ComputerSignIns } from "@shared/signIns";
 import { describe, expect, it, vi } from "vitest";
 import { type CustomConnection, CustomLinks } from "./customLinks";
@@ -93,6 +93,7 @@ function world() {
   let home: CustomConnection[] = [];
   let takes = true;
   let reach = true;
+  let known = true;
   let said: ComputerSignIns | null = null;
   const sent: Array<{
     deviceId: string;
@@ -129,6 +130,7 @@ function world() {
       nameOf: () => "Mac mini",
       takes: () => takes,
       inReach: () => reach,
+      known: () => known,
       send,
     },
   });
@@ -139,7 +141,10 @@ function world() {
     setHome: (next: CustomConnection[]) => {
       home = next;
     },
-    setSaid: (next: ComputerSignIns) => {
+    unpair: () => {
+      known = false;
+    },
+    setSaid: (next: ComputerSignIns | null) => {
       said = next;
     },
     saidNow: () => said,
@@ -279,7 +284,7 @@ describe("links between a work computer's custom connections and the home's", ()
   });
 
   it("saves a link with same-id and different-id pairs, sends its inverse, and shows it linked", async () => {
-    const { service, save, sent, saidNow, linksNow } = fireworks();
+    const { service, save, sent, linksNow } = fireworks();
     const result = await save([
       { homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH },
       { homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 },
@@ -300,10 +305,16 @@ describe("links between a work computer's custom connections and the home's", ()
       {
         deviceId: MINI,
         remoteProviderId: MINI_FIREWORKS,
-        mirror: customLinkMirror(linksNow()[0]!),
+        mirror: {
+          remoteProviderId: MINI_FIREWORKS,
+          homeProviderId: HOME_FIREWORKS,
+          models: [
+            { homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH },
+            { homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 },
+          ],
+        },
       },
     ]);
-    expect(saidNow()?.customLinks).toEqual([customLinkMirror(linksNow()[0]!)]);
     // Neither provider id changes, and no key enters the link or its mirror.
     expect(linksNow()[0]?.homeProviderId).toBe(HOME_FIREWORKS);
     expect(linksNow()[0]?.remoteProviderId).toBe(MINI_FIREWORKS);
@@ -483,30 +494,81 @@ describe("links between a work computer's custom connections and the home's", ()
   });
 
   it("sends again a link the computer lost and clears an inverse that has no link here", async () => {
-    const { service, save, sent, saidNow, setSaid, linksNow, remoteFirst } = fireworks();
+    const { service, save, sent, saidNow, setSaid, remoteFirst } = fireworks();
     await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
     const current = saidNow()!;
     // The mac mini restarted holding no inverse.
     setSaid({ ...current, customLinks: undefined });
     service.reconcileDevice(MINI);
     await vi.waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]?.mirror).toEqual(customLinkMirror(linksNow()[0]!));
+    expect(sent[1]?.mirror).toEqual({
+      remoteProviderId: MINI_FIREWORKS,
+      homeProviderId: HOME_FIREWORKS,
+      models: [{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }],
+    });
     await vi.waitFor(() => expect(saidNow()?.customLinks).toHaveLength(1));
 
-    // The computer holds an inverse for a link this computer no longer keeps.
+    // The computer holds an inverse for a link this computer does not keep.
     setSaid({
       ...current,
       custom: [remoteFirst],
-      customLinks: [{ remoteProviderId: MINI_FIREWORKS, homeProviderId: HOME_SECOND, models: [] }],
+      customLinks: [
+        ...current.customLinks!,
+        { remoteProviderId: MINI_SECOND, homeProviderId: HOME_SECOND, models: [] },
+      ],
     });
     service.reconcileDevice(MINI);
     await vi.waitFor(() =>
-      expect(sent.at(-1)).toEqual({
-        deviceId: MINI,
-        remoteProviderId: MINI_FIREWORKS,
-        mirror: null,
-      }),
+      expect(sent.slice(2)).toEqual([
+        { deviceId: MINI, remoteProviderId: MINI_SECOND, mirror: null },
+      ]),
     );
+  });
+
+  it("keeps a link while its computer has not reported, and drops it once that computer is unpaired", async () => {
+    const { service, save, sent, setSaid, unpair, linksNow } = fireworks();
+    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    const saved = linksNow();
+    // This computer restarted and has not heard the mac mini.
+    setSaid(null);
+    expect(service.view(MINI, MINI_FIREWORKS).link).toEqual(saved[0]);
+    service.reconcileHome();
+    expect(linksNow()).toEqual(saved);
+    expect(sent).toHaveLength(1);
+    unpair();
+    expect(service.links()).toEqual([]);
+  });
+
+  it("sends orders for one connection in turn and tries a refused one again", async () => {
+    const { service, save, send, sent, saidNow, setSaid } = fireworks();
+    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    const held = saidNow()!;
+    // The mac mini holds an older pairing, and its answer to the next order is slow.
+    setSaid({
+      ...held,
+      customLinks: [{ ...held.customLinks![0]!, models: [] }],
+    });
+    let answer = () => {};
+    send.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ ok: true });
+        }),
+    );
+    service.reconcileDevice(MINI);
+    const unlinked = service.remove(MINI, MINI_FIREWORKS);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+    answer();
+    await unlinked;
+    expect(sent.at(-1)).toEqual({ deviceId: MINI, remoteProviderId: MINI_FIREWORKS, mirror: null });
+
+    // A refused order leaves the mirror there; the next report sends it again.
+    setSaid(held);
+    send.mockRejectedValueOnce(new Error("The connection dropped."));
+    service.reconcileDevice(MINI);
+    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(4));
+    service.reconcileDevice(MINI);
+    await vi.waitFor(() => expect(saidNow()?.customLinks).toBeUndefined());
   });
 
   it("does not link anything on its own when only the address and models match", () => {

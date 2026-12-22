@@ -608,6 +608,7 @@ export async function createServices(
         deviceSignIns.view().find((device) => device.deviceId === deviceId)?.name ?? deviceId,
       takes: (deviceId) => deviceSignIns.takesCustomLink(deviceId),
       inReach: (deviceId) => workDevices.inReach(deviceId),
+      known: (deviceId) => !devices.readable() || devices.holds(deviceId),
       send: (deviceId, remoteProviderId, mirror) =>
         deviceSignIns.setCustomLink(deviceId, remoteProviderId, mirror),
     },
