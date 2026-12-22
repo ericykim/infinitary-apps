@@ -108,6 +108,7 @@ async function linked(pair: boolean) {
       nameOf: () => "Kun's Mac mini",
       takes: () => true,
       inReach: () => true,
+      known: () => true,
       send: async (_deviceId, remoteProviderId, mirror: CustomLinkMirror | null) => {
         const rest = (said.customLinks ?? []).filter(
           (entry) => entry.remoteProviderId !== remoteProviderId,

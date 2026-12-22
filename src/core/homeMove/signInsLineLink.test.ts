@@ -26,18 +26,24 @@ describe("the move's missing sign-ins line for a linked custom connection", () =
     ],
     forges: () => [],
   };
+  const paired = "accounts/fireworks/models/glm-5.3-flash";
   const line = (
-    chosen: string | null,
+    chosen: { provider: string; id: string },
     there: { providers: string[]; forges: string[]; customLinks?: CustomLinkMirror[] } | null,
   ) =>
     signInsLine(
-      { ...signedIn, firstMateProvider: () => chosen, signInsThere: async () => there },
+      { ...signedIn, firstMateModel: () => chosen, signInsThere: async () => there },
       "mini",
       "Mac mini",
     );
 
   it("treats a linked home custom connection as present there when its paired connection is signed in", async () => {
-    expect(await line(HOME, { providers: [REMOTE], forges: [], customLinks: [mirror] })).toEqual({
+    expect(
+      await line(
+        { provider: HOME, id: paired },
+        { providers: [REMOTE], forges: [], customLinks: [mirror] },
+      ),
+    ).toEqual({
       gaps: [
         {
           id: "sign-ins",
@@ -49,13 +55,19 @@ describe("the move's missing sign-ins line for a linked custom connection", () =
     });
   });
 
-  it("keeps naming the home custom connection when the link is absent or its remote connection is not signed in", async () => {
-    for (const there of [
-      { providers: [REMOTE], forges: [] },
-      { providers: [], forges: [], customLinks: [mirror] },
-      { providers: ["fm-custom-0000000000000001"], forges: [], customLinks: [mirror] },
-    ]) {
-      expect(await line(HOME, there)).toEqual({
+  it("keeps naming the home custom connection when no signed-in link pairs the first mate's model", async () => {
+    const cases: [string, NonNullable<Parameters<typeof line>[1]>][] = [
+      [paired, { providers: [REMOTE], forges: [] }],
+      [paired, { providers: [], forges: [], customLinks: [mirror] }],
+      [paired, { providers: ["fm-custom-0000000000000001"], forges: [], customLinks: [mirror] }],
+      [
+        "accounts/fireworks/models/unpaired",
+        { providers: [REMOTE], forges: [], customLinks: [mirror] },
+      ],
+      [paired, { providers: [REMOTE], forges: [], customLinks: [{ ...mirror, models: [] }] }],
+    ];
+    for (const [id, there] of cases) {
+      expect(await line({ provider: HOME, id }, there)).toEqual({
         gaps: [
           {
             id: "sign-ins",

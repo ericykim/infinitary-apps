@@ -15,8 +15,11 @@ export type CustomLinkMirrorStore = {
  * which has no settings store. This store is the file's one writer.
  */
 export function customLinkMirrorFile(path: string): CustomLinkMirrorStore {
+  // Links the file refused to take, answered from here until a write lands.
+  let unsaved: CustomLinkMirror[] | undefined;
   return {
     read() {
+      if (unsaved) return unsaved;
       try {
         const parsed = savedLinksSchema.safeParse(JSON.parse(readFileSync(path, "utf8")));
         return parsed.success ? parsed.data.links : [];
@@ -27,8 +30,9 @@ export function customLinkMirrorFile(path: string): CustomLinkMirrorStore {
     write(links) {
       try {
         writeFileSync(path, JSON.stringify({ links }), { mode: 0o600 });
+        unsaved = undefined;
       } catch {
-        /* Kept for this run in memory; the next write tries again. */
+        unsaved = [...links];
       }
     },
   };

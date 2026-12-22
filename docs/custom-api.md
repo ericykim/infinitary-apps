@@ -569,7 +569,7 @@ A task with no link or an unpaired model keeps the refusal it had before.
 The move's missing sign-ins line (`src/core/homeMove/signInsLine.ts`) counts a linked connection as present when that computer reports the paired connection's provider signed in.
 The link lookup reaches Move through `CrewSupervisorOptions.customLinks` and the work computer through `SignInHost`'s `customLinks` store.
 
-Removing or disconnecting either connection removes the link on both sides; a changed canonical address or protocol, which saves a new connection, leaves the old link removed (`CustomLinks.reconcileHome`, `CustomLinks.reconcileDevice`, and the helper's `inf:sign-ins:remove` and `inf:sign-ins:custom-save`).
+Removing or disconnecting either connection, or unpairing that computer, removes the link on both sides; a computer that has not reported since this one started keeps its link; a changed canonical address or protocol, which saves a new connection, leaves the old link removed (`CustomLinks.reconcileHome`, `CustomLinks.reconcileDevice`, and the helper's `inf:sign-ins:remove` and `inf:sign-ins:custom-save`).
 
 ## Lifecycle
 
