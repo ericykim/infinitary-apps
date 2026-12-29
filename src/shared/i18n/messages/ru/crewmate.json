@@ -105,8 +105,6 @@
   "crewmateMoveLeftCopyFirst": "не удалось сначала удалить рабочую копию, оставшуюся на компьютере {computer}: {error}",
   "crewmateMoveLeftCopyStays": "рабочая копия, оставшаяся на компьютере {computer}, ещё не удалена: {error}",
   "crewmateMoveLeftCopyStaysHere": "рабочая копия, оставшаяся на этом компьютере, ещё не удалена: {error}",
-  "crewmateMoveLinkedHere": "На {computer} она работает через подключение этого компьютера {connection} ({provider}) как {model}, вместо {remoteConnection} ({remoteProvider}) как {remoteModel}; платит собственный ключ {computer}.",
-  "crewmateMoveLinkedThere": "На {computer} она работает через собственное подключение {connection} ({provider}) как {model}, вместо подключения этого компьютера {homeConnection} ({homeProvider}) как {homeModel}; платит собственный ключ {computer}.",
   "crewmateMoveMergeSettles": "завершится её слияние",
   "crewmateMoveMissingPrograms": "На компьютере {computer} нет программ, которые нужны этой задаче: {programs}.",
   "crewmateMoveMissingProgramsHere": "На этом компьютере нет программ, которые нужны этой задаче: {programs}.",

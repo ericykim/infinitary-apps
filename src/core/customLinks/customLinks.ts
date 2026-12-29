@@ -1,11 +1,9 @@
 import type { CustomApiView } from "@shared/customApi";
-import {
-  type CustomLink,
-  type CustomLinkCandidate,
-  type CustomLinkMirror,
-  type CustomLinkSaveResult,
-  type CustomLinkView,
-  customLinkMirror,
+import type {
+  CustomLink,
+  CustomLinkCandidate,
+  CustomLinkSaveResult,
+  CustomLinkView,
 } from "@shared/customLink";
 import { englishOf, type Said, said, wordSaid } from "@shared/i18n/said";
 import type { ComputerSignIns } from "@shared/signIns";
@@ -21,22 +19,16 @@ export type CustomConnection = {
 };
 
 /**
- * What `CustomLinks` reads and sends through the work computers: what one
- * last said of its sign-ins, whether it takes the link order, and how to
- * send its inverse link.
+ * What `CustomLinks` reads from the work computers: what each last said of
+ * its sign-ins, its name, whether it is still paired, and which computers
+ * exist to read followed connections from.
  */
 export type CustomLinkDevices = {
+  ids: () => string[];
   said: (deviceId: string) => ComputerSignIns | null;
   nameOf: (deviceId: string) => string;
-  takes: (deviceId: string) => boolean;
   /** Whether the computer is still paired; true while the list of them cannot be read. */
   known: (deviceId: string) => boolean;
-  inReach: (deviceId: string) => boolean;
-  send: (
-    deviceId: string,
-    remoteProviderId: string,
-    mirror: CustomLinkMirror | null,
-  ) => Promise<{ ok: true }>;
 };
 
 export type CustomLinksOptions = {
@@ -51,26 +43,37 @@ export type CustomLinksOptions = {
  * Links between this computer's custom API connections and a work
  * computer's own (docs/custom-api.md, "Linked connections"): each computer
  * keeps its own random provider id, and the link pairs this computer's
- * models with the other computer's. This computer keeps the links in its
- * settings and mirrors the inverse on the work computer. A link is removed
- * when its computer is no longer paired, a connection is gone, or their
- * canonical addresses or protocols differ.
+ * models with the other computer's. This computer owns every link and keeps
+ * it in its settings; nothing is stored or sent to the work computer.
+ *
+ * One connection links at most one connection on each work computer, so the
+ * same home connection may link with a connection on each of several work
+ * computers. A work connection made with Use that still follows a home
+ * connection by its account id and matches its address and protocol counts
+ * as linked with the same model ids, without a stored pair.
+ *
+ * A link is removed when its computer is no longer paired, either connection
+ * is gone, or their canonical addresses or protocols differ. An edit that
+ * saves a new connection leaves the old connection and its link in place
+ * while both old connections still exist and match.
  */
 export class CustomLinks {
-  /** The last order queued for each computer's connection; orders for one run in turn. */
-  private readonly orders = new Map<string, Promise<unknown>>();
-
   constructor(private readonly options: CustomLinksOptions) {}
 
-  /** The links as they stand, pruning each dead one and clearing its mirror. */
+  /** The links as they stand, pruning each dead stored one; followed connections count too. */
   links(): CustomLink[] {
+    const stored = this.storedLive();
+    const explicit = new Set(stored.map(remoteKey));
+    return [
+      ...stored,
+      ...this.implicitLinks(stored).filter((link) => !explicit.has(remoteKey(link))),
+    ];
+  }
+
+  private storedLive(): CustomLink[] {
     const stored = this.options.getLinks();
     const live = stored.filter((link) => this.live(link));
-    if (live.length !== stored.length) {
-      this.options.setLinks(live);
-      for (const link of stored)
-        if (!live.includes(link)) void this.sync(link.deviceId, link.remoteProviderId);
-    }
+    if (live.length !== stored.length) this.options.setLinks(live);
     return live;
   }
 
@@ -83,19 +86,25 @@ export class CustomLinks {
     return Boolean(remote && this.matches(home.view, remote.view));
   }
 
-  private remote(deviceId: string, remoteProviderId: string): CustomConnection | undefined {
+  private remotes(deviceId: string): CustomConnection[] {
     const said = this.options.devices.said(deviceId);
-    if (!said) return undefined;
-    for (const view of said.custom ?? []) {
+    if (!said) return [];
+    return (said.custom ?? []).flatMap((view) => {
       const account = said.accounts.find((row) => row.id === view.accountId);
-      if (!account || account.providerId !== remoteProviderId) continue;
-      return {
-        providerId: account.providerId,
-        ...(view.accountId ? { accountId: view.accountId } : {}),
-        view,
-      };
-    }
-    return undefined;
+      return account
+        ? [
+            {
+              providerId: account.providerId,
+              ...(view.accountId ? { accountId: view.accountId } : {}),
+              view,
+            },
+          ]
+        : [];
+    });
+  }
+
+  private remote(deviceId: string, remoteProviderId: string): CustomConnection | undefined {
+    return this.remotes(deviceId).find((entry) => entry.providerId === remoteProviderId);
   }
 
   private canonical(view: CustomApiView): { baseUrl: string; protocol: string } {
@@ -114,19 +123,61 @@ export class CustomLinks {
     return a.baseUrl === b.baseUrl && a.protocol === b.protocol;
   }
 
+  /**
+   * Work connections that follow one of this computer's connections by its
+   * account id, still match its address and protocol, and have no stored
+   * link. They count as linked with matching same-id models.
+   */
+  private implicitLinks(stored: readonly CustomLink[]): CustomLink[] {
+    const homes = this.options.home();
+    const out: CustomLink[] = [];
+    for (const deviceId of this.options.devices.ids()) {
+      if (!this.options.devices.known(deviceId)) continue;
+      const said = this.options.devices.said(deviceId);
+      if (!said?.custom) continue;
+      for (const remote of this.remotes(deviceId)) {
+        const followed = remote.view.home?.name;
+        if (!followed) continue;
+        const home = homes.find((entry) => entry.accountId === followed);
+        if (!home || !this.matches(home.view, remote.view)) continue;
+        if (
+          stored.some(
+            (link) => link.deviceId === deviceId && link.remoteProviderId === remote.providerId,
+          )
+        )
+          continue;
+        const remoteModels = new Set(remote.view.models.map((model) => model.id));
+        out.push({
+          deviceId,
+          remoteProviderId: remote.providerId,
+          homeProviderId: home.providerId,
+          models: home.view.models
+            .filter((model) => remoteModels.has(model.id))
+            .map((model) => ({ homeModelId: model.id, remoteModelId: model.id })),
+        });
+      }
+    }
+    return out;
+  }
+
   /** One work computer's connection as Settings draws it: its link, or the home connections it may link to. */
   view(deviceId: string, remoteProviderId: string): CustomLinkView {
     const links = this.links();
     const link = links.find(
       (entry) => entry.deviceId === deviceId && entry.remoteProviderId === remoteProviderId,
     );
-    if (!link)
+    if (!link) {
+      const candidates = this.candidates(deviceId, remoteProviderId, links);
+      const alreadyLinked =
+        candidates.length === 0 && this.hasLinkedMatch(deviceId, remoteProviderId, links);
       return {
         deviceId,
         remoteProviderId,
         link: null,
-        candidates: this.candidates(deviceId, remoteProviderId, links),
+        candidates,
+        ...(alreadyLinked ? { alreadyLinked: true } : {}),
       };
+    }
     const home = this.options.home().find((entry) => entry.providerId === link.homeProviderId);
     const remote = this.remote(deviceId, remoteProviderId);
     return {
@@ -139,6 +190,21 @@ export class CustomLinks {
     };
   }
 
+  private hasLinkedMatch(
+    deviceId: string,
+    remoteProviderId: string,
+    links: readonly CustomLink[],
+  ): boolean {
+    const remote = this.remote(deviceId, remoteProviderId);
+    if (!remote) return false;
+    const linkedHome = new Set(
+      links.filter((link) => link.deviceId === deviceId).map((link) => link.homeProviderId),
+    );
+    return this.options
+      .home()
+      .some((entry) => linkedHome.has(entry.providerId) && this.matches(entry.view, remote.view));
+  }
+
   private candidates(
     deviceId: string,
     remoteProviderId: string,
@@ -146,7 +212,9 @@ export class CustomLinks {
   ): CustomLinkCandidate[] {
     const remote = this.remote(deviceId, remoteProviderId);
     if (!remote) return [];
-    const linkedHome = new Set(links.map((link) => link.homeProviderId));
+    const linkedHome = new Set(
+      links.filter((link) => link.deviceId === deviceId).map((link) => link.homeProviderId),
+    );
     return this.options
       .home()
       .filter((entry) => !linkedHome.has(entry.providerId) && this.matches(entry.view, remote.view))
@@ -160,24 +228,14 @@ export class CustomLinks {
   }
 
   /**
-   * Saves a link and its inverse on the work computer, or refuses in words a
-   * person reads: a connection gone or unread, an address or protocol that
-   * does not match, a connection already in another link, or a model paired
-   * twice or not listed.
+   * Saves or updates this computer's link, or refuses in words a person
+   * reads: a connection gone, an address or protocol that does not match, a
+   * connection already linked on that computer, or a model paired twice or
+   * not listed. Nothing is sent to the work computer.
    */
   async save(input: CustomLink): Promise<CustomLinkSaveResult> {
     const { devices } = this.options;
     const name = devices.nameOf(input.deviceId);
-    if (!devices.takes(input.deviceId))
-      return {
-        ok: false,
-        text: worded(said("accountsCustomLinkUpdateThere", { computer: name })),
-      };
-    if (!devices.inReach(input.deviceId))
-      return {
-        ok: false,
-        text: worded(said("accountsCustomLinkOutOfReach", { computer: name })),
-      };
     const home = this.options.home().find((entry) => entry.providerId === input.homeProviderId);
     if (!home) return { ok: false, text: worded(said("accountsCustomLinkGoneHere")) };
     const remote = this.remote(input.deviceId, input.remoteProviderId);
@@ -191,16 +249,19 @@ export class CustomLinks {
         ok: false,
         text: worded(said("accountsCustomLinkMismatch", { home: home.view.label })),
       };
-    const stored = this.links();
-    const clash = stored.find(
+    const stored = this.storedLive();
+    const live = [...stored, ...this.implicitLinks(stored)];
+    const updating = (link: CustomLink) =>
+      link.deviceId === input.deviceId &&
+      link.remoteProviderId === input.remoteProviderId &&
+      link.homeProviderId === input.homeProviderId &&
+      stored.includes(link);
+    const clash = live.find(
       (link) =>
-        !(
-          link.deviceId === input.deviceId &&
-          link.remoteProviderId === input.remoteProviderId &&
-          link.homeProviderId === input.homeProviderId
-        ) &&
+        !updating(link) &&
+        link.deviceId === input.deviceId &&
         (link.homeProviderId === input.homeProviderId ||
-          (link.deviceId === input.deviceId && link.remoteProviderId === input.remoteProviderId)),
+          link.remoteProviderId === input.remoteProviderId),
     );
     if (clash)
       return {
@@ -244,121 +305,33 @@ export class CustomLinks {
       homeProviderId: input.homeProviderId,
       models: input.models.map((pair) => ({ ...pair })),
     };
-    try {
-      await this.inTurn(link.deviceId, link.remoteProviderId, async () => {
-        await devices.send(link.deviceId, link.remoteProviderId, customLinkMirror(link));
-        const others = this.options
-          .getLinks()
-          .filter(
-            (entry) =>
-              !(
-                entry.deviceId === link.deviceId && entry.remoteProviderId === link.remoteProviderId
-              ),
-          );
-        this.options.setLinks([...others, link]);
-      });
-    } catch (error) {
-      return { ok: false, text: error instanceof Error ? error.message : String(error) };
-    }
+    this.options.setLinks([
+      ...stored.filter(
+        (entry) =>
+          !(entry.deviceId === link.deviceId && entry.remoteProviderId === link.remoteProviderId),
+      ),
+      link,
+    ]);
     return { ok: true };
   }
 
-  /** Removes the link covering one connection and its inverse on the work computer. */
+  /** Removes this computer's link covering one work connection; a followed connection needs none. */
   async remove(deviceId: string, remoteProviderId: string): Promise<{ ok: true }> {
     const stored = this.options.getLinks();
-    const gone = stored.find(
-      (entry) => entry.deviceId === deviceId && entry.remoteProviderId === remoteProviderId,
-    );
     this.options.setLinks(
       stored.filter(
         (entry) => !(entry.deviceId === deviceId && entry.remoteProviderId === remoteProviderId),
       ),
     );
-    if (gone) await this.sync(deviceId, remoteProviderId);
     return { ok: true };
   }
 
-  /**
-   * Removes the link of one of this computer's connections whose edit saved
-   * a separate connection or changed address or protocol, clearing its
-   * mirror on the work computer.
-   */
-  dropHome(homeProviderId: string): void {
-    const stored = this.options.getLinks();
-    const gone = stored.filter((link) => link.homeProviderId === homeProviderId);
-    if (gone.length === 0) return;
-    this.options.setLinks(stored.filter((link) => link.homeProviderId !== homeProviderId));
-    for (const link of gone) void this.sync(link.deviceId, link.remoteProviderId);
-  }
-
-  /** Removes a link whose home connection went or changed address or protocol, and its mirror there. */
+  /** Prunes links whose home connection went, changed address or protocol, or no longer matches. */
   reconcileHome(): void {
     this.links();
   }
-
-  /**
-   * Puts one work computer's report and this computer's links in step: a
-   * dead link is removed on both sides, and each connection whose mirror
-   * there differs from the link here is sent it again.
-   */
-  reconcileDevice(deviceId: string): void {
-    const report = this.options.devices.said(deviceId);
-    if (!report) return;
-    const mine = this.links().filter((link) => link.deviceId === deviceId);
-    const mirrors = report.customLinks ?? [];
-    const connections = new Set([...mirrors, ...mine].map((entry) => entry.remoteProviderId));
-    for (const remoteProviderId of connections) {
-      const link = mine.find((entry) => entry.remoteProviderId === remoteProviderId);
-      const mirror = mirrors.find((entry) => entry.remoteProviderId === remoteProviderId);
-      if (!link || !mirror || !sameMirror(link, mirror)) void this.sync(deviceId, remoteProviderId);
-    }
-  }
-
-  /**
-   * Sends a computer the mirror of the link this computer keeps when the
-   * order's turn comes, or none, so a late order never carries a stale one.
-   */
-  private async sync(deviceId: string, remoteProviderId: string): Promise<void> {
-    const { devices } = this.options;
-    try {
-      await this.inTurn(deviceId, remoteProviderId, async () => {
-        if (!devices.takes(deviceId) || !devices.inReach(deviceId)) return;
-        const link = this.options
-          .getLinks()
-          .find(
-            (entry) => entry.deviceId === deviceId && entry.remoteProviderId === remoteProviderId,
-          );
-        await devices.send(deviceId, remoteProviderId, link ? customLinkMirror(link) : null);
-      });
-    } catch {
-      /* Its next report asks again. */
-    }
-  }
-
-  private inTurn(
-    deviceId: string,
-    remoteProviderId: string,
-    order: () => Promise<void>,
-  ): Promise<void> {
-    const key = `${deviceId}\u0000${remoteProviderId}`;
-    const run = (this.orders.get(key) ?? Promise.resolve()).then(order);
-    this.orders.set(
-      key,
-      run.catch(() => {}),
-    );
-    return run;
-  }
 }
 
-function sameMirror(link: CustomLink, mirror: CustomLinkMirror): boolean {
-  return (
-    link.remoteProviderId === mirror.remoteProviderId &&
-    link.homeProviderId === mirror.homeProviderId &&
-    link.models.length === mirror.models.length &&
-    link.models.every(
-      (pair, at) =>
-        pair.homeModelId === mirror.models[at]?.homeModelId &&
-        pair.remoteModelId === mirror.models[at]?.remoteModelId,
-    )
-  );
+function remoteKey(link: CustomLink): string {
+  return `${link.deviceId}\u0000${link.remoteProviderId}`;
 }

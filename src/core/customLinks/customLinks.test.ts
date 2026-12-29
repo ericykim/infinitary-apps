@@ -1,16 +1,19 @@
-// INA-12: links pair a home custom connection and a work computer's own by address, protocol and model ids.
+// Maintainer review of PR #3487: links live only on the home computer, one per connection and work computer, keep while both connections match, count Use-followed connections, and hold up to 100 pairs.
 import { type CustomApiView, customApiViewSchema } from "@shared/customApi";
-import type { CustomLink, CustomLinkMirror } from "@shared/customLink";
+import { type CustomLink, customLinkSchema } from "@shared/customLink";
 import type { ComputerSignIns } from "@shared/signIns";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { type CustomConnection, CustomLinks } from "./customLinks";
 
 const MINI = "mini";
+const STUDIO = "studio";
 
 const HOME_FIREWORKS = "fm-custom-173241c7acccedc0";
 const HOME_SECOND = "fm-custom-db043d88557a884b";
 const MINI_FIREWORKS = "fm-custom-88c3cd5180626d69";
 const MINI_SECOND = "fm-custom-9c78ed6fbe982345";
+const MINI_ALT = "fm-custom-0000000000000003";
+const STUDIO_FIREWORKS = "fm-custom-0000000000000004";
 
 const FIREWORKS = "https://api.fireworks.ai/inference/v1";
 const DEEPSEEK_FLASH = "accounts/fireworks/models/deepseek-v4p1-flash-1214";
@@ -22,7 +25,13 @@ type ModelSpec = { id: string; checked?: boolean; state?: "checked" | "untested"
 function view(
   label: string,
   specs: ModelSpec[],
-  overrides: { accountId?: string; baseUrl?: string; protocol?: string; enabled?: boolean } = {},
+  overrides: {
+    accountId?: string;
+    baseUrl?: string;
+    protocol?: string;
+    enabled?: boolean;
+    home?: { name: string; state: "current" | "changed" | "missing" };
+  } = {},
 ): CustomApiView {
   return customApiViewSchema.parse({
     ...(overrides.accountId ? { accountId: overrides.accountId } : {}),
@@ -36,6 +45,7 @@ function view(
     enabled: overrides.enabled ?? true,
     allowStorageDefault: false,
     certificates: [],
+    ...(overrides.home ? { home: overrides.home } : {}),
     models: specs.map((model) => ({
       id: model.id,
       context: 131072,
@@ -76,7 +86,6 @@ function remoteAccount(accountId: string, providerId: string, label: string) {
 function report(
   custom: CustomApiView[],
   accounts: Array<ReturnType<typeof remoteAccount>>,
-  customLinks?: CustomLinkMirror[],
 ): ComputerSignIns {
   return {
     providers: [],
@@ -84,41 +93,13 @@ function report(
     quota: null,
     custom,
     served: [],
-    ...(customLinks ? { customLinks } : {}),
   };
 }
 
 function world() {
   let links: CustomLink[] = [];
   let home: CustomConnection[] = [];
-  let takes = true;
-  let reach = true;
-  let known = true;
-  let said: ComputerSignIns | null = null;
-  const sent: Array<{
-    deviceId: string;
-    remoteProviderId: string;
-    mirror: CustomLinkMirror | null;
-  }> = [];
-  const send = vi.fn(
-    async (deviceId: string, remoteProviderId: string, mirror: CustomLinkMirror | null) => {
-      sent.push({ deviceId, remoteProviderId, mirror });
-      if (said) {
-        const rest = (said.customLinks ?? []).filter(
-          (entry) => entry.remoteProviderId !== remoteProviderId,
-        );
-        said = {
-          ...said,
-          ...(mirror
-            ? { customLinks: [...rest, mirror] }
-            : rest.length > 0
-              ? { customLinks: rest }
-              : { customLinks: undefined }),
-        };
-      }
-      return { ok: true as const };
-    },
-  );
+  const devices = new Map<string, { name: string; said: ComputerSignIns | null; known: boolean }>();
   const service = new CustomLinks({
     getLinks: () => links,
     setLinks: (next) => {
@@ -126,39 +107,35 @@ function world() {
     },
     home: () => home,
     devices: {
-      said: () => said,
-      nameOf: () => "Mac mini",
-      takes: () => takes,
-      inReach: () => reach,
-      known: () => known,
-      send,
+      ids: () => [...devices.keys()],
+      said: (deviceId) => devices.get(deviceId)?.said ?? null,
+      nameOf: (deviceId) => devices.get(deviceId)?.name ?? deviceId,
+      known: (deviceId) => devices.get(deviceId)?.known ?? true,
     },
   });
   return {
     service,
-    send,
-    sent,
     setHome: (next: CustomConnection[]) => {
       home = next;
     },
-    unpair: () => {
-      known = false;
+    setSaid: (deviceId: string, next: ComputerSignIns | null) => {
+      const device = devices.get(deviceId) ?? { name: deviceId, said: null, known: true };
+      devices.set(deviceId, { ...device, said: next });
     },
-    setSaid: (next: ComputerSignIns | null) => {
-      said = next;
+    setKnown: (deviceId: string, next: boolean) => {
+      const device = devices.get(deviceId) ?? { name: deviceId, said: null, known: true };
+      devices.set(deviceId, { ...device, known: next });
     },
-    saidNow: () => said,
+    addDevice: (deviceId: string, name: string, said: ComputerSignIns | null = null) => {
+      const current = devices.get(deviceId);
+      devices.set(deviceId, { name, said: said ?? current?.said ?? null, known: true });
+      return deviceId;
+    },
     linksNow: () => links,
-    setTakes: (next: boolean) => {
-      takes = next;
-    },
-    setReach: (next: boolean) => {
-      reach = next;
-    },
   };
 }
 
-/** A home Fireworks connection, its second one, and the mac mini's two copies. */
+/** A home Fireworks connection, its second one, and the Mac mini's two copies. */
 function fireworks() {
   const configured = world();
   const homeFirst = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
@@ -177,6 +154,7 @@ function fireworks() {
   });
   configured.setHome([homeFirst, homeSecond]);
   configured.setSaid(
+    MINI,
     report(
       [remoteFirst, remoteSecond],
       [
@@ -185,17 +163,21 @@ function fireworks() {
       ],
     ),
   );
+  configured.addDevice(MINI, "Mac mini");
   return {
     ...configured,
     homeFirst,
     homeSecond,
     remoteFirst,
     remoteSecond,
-    save: (models: Array<{ homeModelId: string; remoteModelId: string }>) =>
+    save: (
+      models: Array<{ homeModelId: string; remoteModelId: string }>,
+      ids: { deviceId?: string; remoteProviderId?: string; homeProviderId?: string } = {},
+    ) =>
       configured.service.save({
-        deviceId: MINI,
-        remoteProviderId: MINI_FIREWORKS,
-        homeProviderId: HOME_FIREWORKS,
+        deviceId: ids.deviceId ?? MINI,
+        remoteProviderId: ids.remoteProviderId ?? MINI_FIREWORKS,
+        homeProviderId: ids.homeProviderId ?? HOME_FIREWORKS,
         models,
       }),
   };
@@ -224,6 +206,7 @@ describe("links between a work computer's custom connections and the home's", ()
     );
     setHome([homeFirst, same, otherProtocol, otherAddress]);
     setSaid(
+      MINI,
       report(
         [
           view("Mini Fireworks", [{ id: GLM_FLASH }], { accountId: "acct_mini_fw" }),
@@ -249,7 +232,7 @@ describe("links between a work computer's custom connections and the home's", ()
   });
 
   it("never saves or lists a link whose address or protocol differs", async () => {
-    const { service, sent, setHome, setSaid } = fireworks();
+    const { service, setHome, setSaid, linksNow } = fireworks();
     const other = connection(
       "fm-custom-0000000000000002",
       "acct_address",
@@ -259,6 +242,7 @@ describe("links between a work computer's custom connections and the home's", ()
     );
     setHome([other]);
     setSaid(
+      MINI,
       report(
         [view("Mini Fireworks", [{ id: GLM_FLASH }], { accountId: "acct_mini_fw" })],
         [remoteAccount("acct_mini_fw", MINI_FIREWORKS, "Mini Fireworks")],
@@ -275,13 +259,12 @@ describe("links between a work computer's custom connections and the home's", ()
       ok: false,
       text: "That connection's address or protocol does not match Other Host on this computer.",
     });
-    expect(sent).toEqual([]);
+    expect(linksNow()).toEqual([]);
     expect(service.links()).toEqual([]);
-    expect(service.view(MINI, MINI_FIREWORKS).candidates).toEqual([]);
   });
 
-  it("saves a link with same-id and different-id pairs, sends its inverse, and shows it linked", async () => {
-    const { service, save, sent, linksNow } = fireworks();
+  it("saves a link only on this computer and shows it linked", async () => {
+    const { service, save, linksNow } = fireworks();
     const result = await save([
       { homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH },
       { homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 },
@@ -298,24 +281,16 @@ describe("links between a work computer's custom connections and the home's", ()
         ],
       },
     ]);
-    expect(sent).toEqual([
-      {
-        deviceId: MINI,
-        remoteProviderId: MINI_FIREWORKS,
-        mirror: {
-          remoteProviderId: MINI_FIREWORKS,
-          homeProviderId: HOME_FIREWORKS,
-          models: [
-            { homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH },
-            { homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 },
-          ],
-        },
-      },
+    // Only ids and model pairs enter a link; neither provider id changes.
+    expect(Object.keys(linksNow()[0] ?? {}).sort()).toEqual([
+      "deviceId",
+      "homeProviderId",
+      "models",
+      "remoteProviderId",
     ]);
-    // Neither provider id changes, and no key enters the link or its mirror.
     expect(linksNow()[0]?.homeProviderId).toBe(HOME_FIREWORKS);
     expect(linksNow()[0]?.remoteProviderId).toBe(MINI_FIREWORKS);
-    expect(JSON.stringify({ links: linksNow(), sent })).not.toContain('"key"');
+    expect(JSON.stringify(linksNow())).not.toContain("key");
     const shown = service.view(MINI, MINI_FIREWORKS);
     expect(shown.link).toEqual(linksNow()[0]);
     expect(shown.homeLabel).toBe("Team Fireworks");
@@ -337,10 +312,18 @@ describe("links between a work computer's custom connections and the home's", ()
       homeProviderId: HOME_FIREWORKS,
       remoteProviderId: MINI_FIREWORKS,
     });
+    const withSecret = customLinkSchema.parse({
+      deviceId: MINI,
+      remoteProviderId: MINI_FIREWORKS,
+      homeProviderId: HOME_FIREWORKS,
+      models: [],
+      key: "sk-secret",
+    } as unknown as CustomLink);
+    expect("key" in withSecret).toBe(false);
   });
 
   it("pairs each model once and refuses unlisted or repeated models", async () => {
-    const { save, sent, linksNow } = fireworks();
+    const { save, linksNow } = fireworks();
     expect(await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }])).toEqual({
       ok: true,
     });
@@ -364,229 +347,307 @@ describe("links between a work computer's custom connections and the home's", ()
       ok: false,
       text: "Mac mini's Mini Fireworks has no model not-a-model.",
     });
-    expect(sent).toHaveLength(1);
     expect(linksNow()[0]?.models).toEqual([
       { homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 },
     ]);
   });
 
-  it("refuses to put a connection in a second link until it is unlinked", async () => {
-    const { service, save, setSaid, linksNow, saidNow } = fireworks();
-    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    const second = view("Mini Third", [{ id: DEEPSEEK_FLASH }], { accountId: "acct_mini_third" });
-    const before = linksNow();
-    const current = saidNow()!;
-    setSaid({
-      ...current,
-      custom: [...current.custom!, second],
-      accounts: [
-        ...current.accounts,
-        remoteAccount("acct_mini_third", "fm-custom-0000000000000003", "Mini Third"),
-      ],
-    });
+  it("shares the connection limit of 100 model pairs", async () => {
+    const configured = world();
+    const specs = Array.from({ length: 100 }, (_, at) => ({ id: `model-${at}` }));
+    const home = connection(HOME_FIREWORKS, "acct_home", "Large Home", specs);
+    const remote = view("Large Mini", specs, { accountId: "acct_large" });
+    configured.setHome([home]);
+    configured.setSaid(
+      MINI,
+      report([remote], [remoteAccount("acct_large", MINI_FIREWORKS, "Large Mini")]),
+    );
+    const pairs = specs.map(({ id }) => ({ homeModelId: id, remoteModelId: id }));
     expect(
-      await service.save({
+      customLinkSchema.safeParse({
         deviceId: MINI,
-        remoteProviderId: "fm-custom-0000000000000003",
+        remoteProviderId: MINI_FIREWORKS,
         homeProviderId: HOME_FIREWORKS,
-        models: [{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_FLASH }],
+        models: pairs,
+      }).success,
+    ).toBe(true);
+    expect(
+      customLinkSchema.safeParse({
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [...pairs, { homeModelId: "extra", remoteModelId: "extra" }],
+      }).success,
+    ).toBe(false);
+    expect(
+      await configured.service.save({
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: pairs,
+      }),
+    ).toEqual({ ok: true });
+    expect(configured.linksNow()[0]?.models).toHaveLength(100);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).link?.models).toHaveLength(100);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).candidates).toEqual([]);
+  });
+
+  it("allows one link per connection and work computer, so two work computers can both link", async () => {
+    const configured = fireworks();
+    const miniAlt = view("Mini Alt", [{ id: DEEPSEEK_FLASH }, { id: GLM_FLASH }], {
+      accountId: "acct_mini_alt",
+    });
+    const studio = view("Studio Fireworks", [{ id: DEEPSEEK_FLASH }, { id: GLM_FLASH }], {
+      accountId: "acct_studio_fw",
+    });
+    const miniSaid = report(
+      [configured.remoteFirst, miniAlt],
+      [
+        remoteAccount("acct_mini_fw", MINI_FIREWORKS, "Mini Fireworks"),
+        remoteAccount("acct_mini_alt", MINI_ALT, "Mini Alt"),
+      ],
+    );
+    configured.setSaid(MINI, miniSaid);
+    configured.setSaid(
+      STUDIO,
+      report([studio], [remoteAccount("acct_studio_fw", STUDIO_FIREWORKS, "Studio Fireworks")]),
+    );
+    configured.addDevice(MINI, "Mac mini", miniSaid);
+    configured.addDevice(
+      STUDIO,
+      "Studio",
+      report([studio], [remoteAccount("acct_studio_fw", STUDIO_FIREWORKS, "Studio Fireworks")]),
+    );
+    expect(
+      await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]),
+    ).toEqual({ ok: true });
+    expect(
+      await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: GLM_FLASH }], {
+        deviceId: STUDIO,
+        remoteProviderId: STUDIO_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+      }),
+    ).toEqual({ ok: true });
+    expect(configured.linksNow()).toHaveLength(2);
+    // The same work computer cannot link its second connection to the same home connection.
+    expect(
+      await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: GLM_FLASH }], {
+        remoteProviderId: MINI_ALT,
       }),
     ).toEqual({
       ok: false,
       text: "One of these connections is already linked to another connection. Unlink it first.",
     });
+    // The same work computer cannot link its first connection to a second home connection.
     expect(
-      await service.save({
+      await configured.save([{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }], {
+        homeProviderId: HOME_SECOND,
+      }),
+    ).toEqual({
+      ok: false,
+      text: "One of these connections is already linked to another connection. Unlink it first.",
+    });
+    // A different home connection is offered for the unlinked second work connection.
+    expect(
+      configured.service.view(MINI, MINI_ALT).candidates.map((entry) => entry.homeProviderId),
+    ).toEqual([HOME_SECOND]);
+  });
+
+  it("says a connection is already linked instead of saying none matches", async () => {
+    const configured = fireworks();
+    const miniAlt = view("Mini Alt", [{ id: DEEPSEEK_FLASH }, { id: GLM_FLASH }], {
+      accountId: "acct_mini_alt",
+    });
+    const onlyHome = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
+      { id: DEEPSEEK_FLASH },
+      { id: GLM_FLASH },
+    ]);
+    configured.setHome([onlyHome]);
+    configured.setSaid(
+      MINI,
+      report(
+        [configured.remoteFirst, miniAlt],
+        [
+          remoteAccount("acct_mini_fw", MINI_FIREWORKS, "Mini Fireworks"),
+          remoteAccount("acct_mini_alt", MINI_ALT, "Mini Alt"),
+        ],
+      ),
+    );
+    expect(
+      await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]),
+    ).toEqual({
+      ok: true,
+    });
+    const other = configured.service.view(MINI, MINI_ALT);
+    expect(other.link).toBeNull();
+    expect(other.candidates).toEqual([]);
+    expect(other.alreadyLinked).toBe(true);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).candidates).toEqual([]);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).link).not.toBeNull();
+  });
+
+  it("counts a connection that follows a home connection by account id as linked", () => {
+    const configured = world();
+    const home = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
+      { id: DEEPSEEK_FLASH },
+      { id: GLM_FLASH },
+    ]);
+    const followed = view("Followed Fireworks", [{ id: DEEPSEEK_FLASH }, { id: DEEPSEEK_1017 }], {
+      accountId: "acct_followed",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    const mismatched = view("Mismatched Follow", [{ id: DEEPSEEK_FLASH }], {
+      accountId: "acct_followed_other",
+      baseUrl: "https://api.fireworks.ai/inference/v2",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    configured.setHome([home]);
+    configured.setSaid(
+      MINI,
+      report(
+        [followed, mismatched],
+        [
+          remoteAccount("acct_followed", MINI_FIREWORKS, "Followed Fireworks"),
+          remoteAccount("acct_followed_other", MINI_SECOND, "Mismatched Follow"),
+        ],
+      ),
+    );
+    configured.addDevice(MINI, "Mac mini");
+    expect(configured.linksNow()).toEqual([]);
+    expect(configured.service.links()).toEqual([
+      {
         deviceId: MINI,
         remoteProviderId: MINI_FIREWORKS,
-        homeProviderId: HOME_SECOND,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }],
+      },
+    ]);
+    const shown = configured.service.view(MINI, MINI_FIREWORKS);
+    expect(shown.link?.models).toEqual([
+      { homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH },
+    ]);
+    expect(shown.homeLabel).toBe("Team Fireworks");
+    expect(shown.remoteLabel).toBe("Followed Fireworks");
+    expect(shown.candidates).toEqual([]);
+    expect(configured.service.view(MINI, MINI_SECOND).link).toBeNull();
+    expect(configured.service.view(MINI, MINI_SECOND).candidates).toEqual([]);
+  });
+
+  it("refuses a stored link over a connection that already follows a home connection", async () => {
+    const configured = world();
+    const home = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
+      { id: DEEPSEEK_FLASH },
+      { id: GLM_FLASH },
+    ]);
+    const followed = view("Followed Fireworks", [{ id: DEEPSEEK_FLASH }, { id: GLM_FLASH }], {
+      accountId: "acct_followed",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    configured.setHome([home]);
+    configured.setSaid(
+      MINI,
+      report([followed], [remoteAccount("acct_followed", MINI_FIREWORKS, "Followed Fireworks")]),
+    );
+    configured.addDevice(MINI, "Mac mini");
+    expect(
+      await configured.service.save({
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
         models: [{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }],
       }),
     ).toEqual({
       ok: false,
       text: "One of these connections is already linked to another connection. Unlink it first.",
     });
-    expect(linksNow()).toEqual(before);
-    await service.remove(MINI, MINI_FIREWORKS);
-    expect(await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }])).toEqual({
-      ok: true,
-    });
+    expect(configured.linksNow()).toEqual([]);
   });
 
-  it("unlinks both sides and tells the computer to clear its inverse", async () => {
-    const { service, save, sent, saidNow, linksNow } = fireworks();
-    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    expect(saidNow()?.customLinks).toHaveLength(1);
-    await service.remove(MINI, MINI_FIREWORKS);
-    expect(linksNow()).toEqual([]);
-    expect(sent.at(-1)).toEqual({ deviceId: MINI, remoteProviderId: MINI_FIREWORKS, mirror: null });
-    expect(saidNow()?.customLinks).toBeUndefined();
-    expect(service.view(MINI, MINI_FIREWORKS).link).toBeNull();
-    expect(service.view(MINI, MINI_FIREWORKS).candidates).toHaveLength(2);
-  });
-
-  it("removes the link on both sides when either connection is removed or changes address or protocol", async () => {
-    const first = fireworks();
-    await first.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    // The home connection is removed.
-    first.setHome([first.homeSecond]);
-    expect(first.service.links()).toEqual([]);
-    expect(first.linksNow()).toEqual([]);
-    await vi.waitFor(() => expect(first.sent.at(-1)?.mirror).toBeNull());
-    expect(first.saidNow()?.customLinks).toBeUndefined();
-
-    // A save of the home connection at a new address leaves its old link removed.
+  it("keeps a link while both connections exist and match, and prunes it when either goes or differs", async () => {
+    // A home edit that saves a new connection leaves the original and its link.
     const edited = fireworks();
     await edited.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    edited.service.dropHome(HOME_FIREWORKS);
-    expect(edited.linksNow()).toEqual([]);
-    await vi.waitFor(() => expect(edited.sent.at(-1)?.mirror).toBeNull());
-    expect(edited.saidNow()?.customLinks).toBeUndefined();
+    const newHome = connection(
+      "fm-custom-0000000000000005",
+      "acct_home_new",
+      "New Team Fireworks",
+      [{ id: GLM_FLASH }],
+      { baseUrl: "https://api.fireworks.ai/inference/v2" },
+    );
+    edited.setHome([edited.homeFirst, edited.homeSecond, newHome]);
+    edited.service.reconcileHome();
+    expect(edited.service.links()).toHaveLength(1);
+    expect(edited.linksNow()).toHaveLength(1);
+    expect(edited.service.view(MINI, MINI_FIREWORKS).link).not.toBeNull();
 
-    // The home connection's protocol changes: the stored link no longer matches.
-    const second = fireworks();
-    await second.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    second.setHome([
+    // Removing the old home connection prunes its link.
+    edited.setHome([edited.homeSecond, newHome]);
+    edited.service.reconcileHome();
+    expect(edited.service.links()).toEqual([]);
+    expect(edited.linksNow()).toEqual([]);
+    expect(edited.service.view(MINI, MINI_FIREWORKS).link).toBeNull();
+
+    // A home connection whose protocol changes no longer matches.
+    const protocol = fireworks();
+    await protocol.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    protocol.setHome([
       connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [{ id: GLM_FLASH }], {
         protocol: "anthropic-messages",
       }),
-      second.homeSecond,
+      protocol.homeSecond,
     ]);
-    second.service.reconcileHome();
-    expect(second.linksNow()).toEqual([]);
-    await vi.waitFor(() => expect(second.sent.at(-1)?.mirror).toBeNull());
-    expect(second.saidNow()?.customLinks).toBeUndefined();
+    protocol.service.reconcileHome();
+    expect(protocol.service.links()).toEqual([]);
+    expect(protocol.linksNow()).toEqual([]);
 
-    // The mac mini's connection changes address or goes away.
-    const third = fireworks();
-    await third.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    third.setSaid({
-      ...third.saidNow()!,
-      custom: [
-        view("Mini Fireworks", [{ id: DEEPSEEK_FLASH }, { id: DEEPSEEK_1017 }], {
-          accountId: "acct_mini_fw",
-          baseUrl: "https://api.fireworks.ai/inference/v2",
-        }),
-      ],
-    });
-    third.service.reconcileDevice(MINI);
-    expect(third.linksNow()).toEqual([]);
-    await vi.waitFor(() => expect(third.sent.at(-1)?.mirror).toBeNull());
-    expect(third.saidNow()?.customLinks).toBeUndefined();
-
-    const fourth = fireworks();
-    await fourth.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    fourth.setSaid({
-      ...fourth.saidNow()!,
-      custom: [],
-      accounts: [],
-    });
-    fourth.service.reconcileDevice(MINI);
-    expect(fourth.linksNow()).toEqual([]);
-    await vi.waitFor(() => expect(fourth.sent.at(-1)?.mirror).toBeNull());
-    expect(fourth.saidNow()?.customLinks).toBeUndefined();
-  });
-
-  it("sends again a link the computer lost and clears an inverse that has no link here", async () => {
-    const { service, save, sent, saidNow, setSaid, remoteFirst } = fireworks();
-    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    const current = saidNow()!;
-    // The mac mini restarted holding no inverse.
-    setSaid({ ...current, customLinks: undefined });
-    service.reconcileDevice(MINI);
-    await vi.waitFor(() => expect(sent).toHaveLength(2));
-    expect(sent[1]?.mirror).toEqual({
-      remoteProviderId: MINI_FIREWORKS,
-      homeProviderId: HOME_FIREWORKS,
-      models: [{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }],
-    });
-    await vi.waitFor(() => expect(saidNow()?.customLinks).toHaveLength(1));
-
-    // The computer holds an inverse for a link this computer does not keep.
-    setSaid({
-      ...current,
-      custom: [remoteFirst],
-      customLinks: [
-        ...current.customLinks!,
-        { remoteProviderId: MINI_SECOND, homeProviderId: HOME_SECOND, models: [] },
-      ],
-    });
-    service.reconcileDevice(MINI);
-    await vi.waitFor(() =>
-      expect(sent.slice(2)).toEqual([
-        { deviceId: MINI, remoteProviderId: MINI_SECOND, mirror: null },
-      ]),
+    // A work connection that changes address no longer matches.
+    const changed = fireworks();
+    await changed.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    changed.setSaid(
+      MINI,
+      report(
+        [
+          view("Mini Fireworks", [{ id: DEEPSEEK_FLASH }, { id: DEEPSEEK_1017 }], {
+            accountId: "acct_mini_fw",
+            baseUrl: "https://api.fireworks.ai/inference/v2",
+          }),
+        ],
+        [remoteAccount("acct_mini_fw", MINI_FIREWORKS, "Mini Fireworks")],
+      ),
     );
+    expect(changed.service.links()).toEqual([]);
+    expect(changed.linksNow()).toEqual([]);
+
+    // A removed work connection prunes its link.
+    const removed = fireworks();
+    await removed.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    removed.setSaid(MINI, report([], []));
+    expect(removed.service.links()).toEqual([]);
+    expect(removed.linksNow()).toEqual([]);
   });
 
   it("keeps a link while its computer has not reported, and drops it once that computer is unpaired", async () => {
-    const { service, save, sent, setSaid, unpair, linksNow } = fireworks();
-    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    const saved = linksNow();
-    // This computer restarted and has not heard the mac mini.
-    setSaid(null);
-    expect(service.view(MINI, MINI_FIREWORKS).link).toEqual(saved[0]);
-    service.reconcileHome();
-    expect(linksNow()).toEqual(saved);
-    expect(sent).toHaveLength(1);
-    unpair();
-    expect(service.links()).toEqual([]);
+    const configured = fireworks();
+    await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    const saved = configured.linksNow();
+    // This computer restarted and has not heard the Mac mini.
+    configured.setSaid(MINI, null);
+    configured.service.reconcileHome();
+    expect(configured.linksNow()).toEqual(saved);
+    expect(configured.service.links()).toHaveLength(1);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).link).toEqual(saved[0]);
+    configured.setKnown(MINI, false);
+    expect(configured.service.links()).toEqual([]);
+    expect(configured.linksNow()).toEqual([]);
   });
 
-  it("sends orders for one connection in turn and tries a refused one again", async () => {
-    const { service, save, send, sent, saidNow, setSaid } = fireworks();
-    await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
-    const held = saidNow()!;
-    // The mac mini holds an older pairing, and its answer to the next order is slow.
-    setSaid({
-      ...held,
-      customLinks: [{ ...held.customLinks![0]!, models: [] }],
-    });
-    let answer = () => {};
-    send.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          answer = () => resolve({ ok: true });
-        }),
-    );
-    service.reconcileDevice(MINI);
-    const unlinked = service.remove(MINI, MINI_FIREWORKS);
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
-    answer();
-    await unlinked;
-    expect(sent.at(-1)).toEqual({ deviceId: MINI, remoteProviderId: MINI_FIREWORKS, mirror: null });
-
-    // A refused order leaves the mirror there; the next report sends it again.
-    setSaid(held);
-    send.mockRejectedValueOnce(new Error("The connection dropped."));
-    service.reconcileDevice(MINI);
-    await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(4));
-    service.reconcileDevice(MINI);
-    await vi.waitFor(() => expect(saidNow()?.customLinks).toBeUndefined());
-  });
-
-  it("does not link anything on its own when only the address and models match", () => {
-    const { service, send, linksNow } = fireworks();
-    service.reconcileDevice(MINI);
-    expect(send).not.toHaveBeenCalled();
-    expect(linksNow()).toEqual([]);
-    expect(service.view(MINI, MINI_FIREWORKS).link).toBeNull();
-  });
-
-  it("refuses to save when the computer is out of reach or older than the link order", async () => {
-    const { service, save, setReach, setTakes, send } = fireworks();
-    setReach(false);
-    expect(await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }])).toEqual({
-      ok: false,
-      text: "Mac mini is out of reach, so nothing was linked.",
-    });
-    setReach(true);
-    setTakes(false);
-    expect(await save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }])).toEqual({
-      ok: false,
-      text: "Update Infinitary on Mac mini to link custom connections.",
-    });
-    expect(send).not.toHaveBeenCalled();
-    expect(service.links()).toEqual([]);
+  it("unlinks only this computer's stored link", async () => {
+    const configured = fireworks();
+    await configured.save([{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }]);
+    await configured.service.remove(MINI, MINI_FIREWORKS);
+    expect(configured.linksNow()).toEqual([]);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).link).toBeNull();
+    expect(configured.service.view(MINI, MINI_FIREWORKS).candidates).toHaveLength(2);
+    expect(configured.service.links()).toEqual([]);
   });
 });

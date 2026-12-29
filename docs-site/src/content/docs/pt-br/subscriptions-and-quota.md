@@ -384,12 +384,6 @@ Quando outro computador roda trabalho para você, a linha de uma conexão person
 Você digita a chave própria desse computador, e ele guarda a chave ele mesmo; o computador onde seu imediato mora não guarda nenhuma cópia.
 Com essa chave ele verifica o primeiro modelo que o computador do seu imediato já verificou e depois reaproveita as verificações dele para os outros modelos que a própria lista de modelos dele nomeia; qualquer outro modelo ele verifica sozinho.
 Mudanças feitas depois na conexão também chegam lá.
-
-Cada conexão personalizada em outro computador pode ser vinculada a uma conexão sua com o mesmo endereço e protocolo.
-No bloco de conexão desse computador, escolha **Vincular à conexão deste computador**, emparelhe cada modelo com um modelo da outra conexão e escolha **Salvar vínculo**.
-Cada computador continua usando a própria chave.
-Escolha **Desvincular** para remover o vínculo.
-
 Veja [Seus outros computadores](/pt-br/your-other-computers/).
 
 ## Uso {#usage}

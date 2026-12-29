@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CUSTOM_API_MODELS_MAX } from "./customApi";
 
 /**
  * A link between one of the home's custom API connections and one on a
@@ -19,20 +20,9 @@ export const customLinkSchema = z.object({
   remoteProviderId: z.string().min(1).max(128),
   /** This computer's connection's provider id. */
   homeProviderId: z.string().min(1).max(128),
-  models: z.array(customLinkPairSchema).max(64),
+  models: z.array(customLinkPairSchema).max(CUSTOM_API_MODELS_MAX),
 });
 export type CustomLink = z.infer<typeof customLinkSchema>;
-
-/**
- * The same link as the work computer keeps it (`inf:sign-ins:custom-link`):
- * its own connection's provider id and the home's, and the same model pairs.
- */
-export const customLinkMirrorSchema = z.object({
-  remoteProviderId: z.string().min(1).max(128),
-  homeProviderId: z.string().min(1).max(128),
-  models: z.array(customLinkPairSchema).max(64),
-});
-export type CustomLinkMirror = z.infer<typeof customLinkMirrorSchema>;
 
 /** A home connection that may be linked to one of a work computer's, as Settings lists them. */
 export const customLinkCandidateSchema = z.object({
@@ -40,7 +30,7 @@ export const customLinkCandidateSchema = z.object({
   label: z.string(),
   baseUrl: z.string(),
   protocol: z.string(),
-  models: z.array(z.object({ id: z.string(), checked: z.boolean() })),
+  models: z.array(z.object({ id: z.string(), checked: z.boolean() })).max(CUSTOM_API_MODELS_MAX),
 });
 export type CustomLinkCandidate = z.infer<typeof customLinkCandidateSchema>;
 
@@ -54,6 +44,12 @@ export const customLinkViewSchema = z.object({
   remoteProviderId: z.string(),
   link: customLinkSchema.nullable(),
   candidates: z.array(customLinkCandidateSchema),
+  /**
+   * True when this connection has no candidates because every matching home
+   * connection is already linked on this computer, so Settings says so
+   * instead of saying no connection matches.
+   */
+  alreadyLinked: z.boolean().optional(),
   /** The linked connections' names where they are saved, when a link covers this one. */
   homeLabel: z.string().optional(),
   remoteLabel: z.string().optional(),
@@ -66,12 +62,3 @@ export const customLinkSaveResultSchema = z.union([
   z.object({ ok: z.literal(false), text: z.string() }),
 ]);
 export type CustomLinkSaveResult = z.infer<typeof customLinkSaveResultSchema>;
-
-/** The link as the work computer holds it, for the home's report. */
-export function customLinkMirror(link: CustomLink): CustomLinkMirror {
-  return {
-    remoteProviderId: link.remoteProviderId,
-    homeProviderId: link.homeProviderId,
-    models: link.models,
-  };
-}

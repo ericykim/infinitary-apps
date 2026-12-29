@@ -111,8 +111,6 @@
   "crewmateMoveLeftCopyFirst": "تعذّرت أولًا إزالة نسخة العمل التي تركتها على {computer}: {error}",
   "crewmateMoveLeftCopyStays": "لم تُزَل بعد نسخة العمل التي تركتها على {computer}: {error}",
   "crewmateMoveLeftCopyStaysHere": "لم تُزَل بعد نسخة العمل التي تركتها على هذا الحاسوب: {error}",
-  "crewmateMoveLinkedHere": "على {computer} يعمل عبر اتصال هذا الحاسوب {connection} ({provider}) باسم {model}، بدلًا من {remoteConnection} ({remoteProvider}) باسم {remoteModel}؛ يدفع مفتاح {computer} الخاص.",
-  "crewmateMoveLinkedThere": "على {computer} يعمل عبر اتصاله الخاص {connection} ({provider}) باسم {model}، بدلًا من اتصال هذا الحاسوب {homeConnection} ({homeProvider}) باسم {homeModel}؛ يدفع مفتاح {computer} الخاص.",
   "crewmateMoveMergeSettles": "يُحسم دمجها",
   "crewmateMoveMissingPrograms": "لا توجد على {computer} برامج تحتاج إليها هذه المهمة: {programs}.",
   "crewmateMoveMissingProgramsHere": "لا توجد على هذا الحاسوب برامج تحتاج إليها هذه المهمة: {programs}.",

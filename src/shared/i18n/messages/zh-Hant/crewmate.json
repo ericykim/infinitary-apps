@@ -96,8 +96,6 @@
   "crewmateMoveLeftCopyFirst": "無法先移除它留在 {computer} 上的工作副本：{error}",
   "crewmateMoveLeftCopyStays": "它留在 {computer} 上的工作副本還沒有移除：{error}",
   "crewmateMoveLeftCopyStaysHere": "它留在這台電腦上的工作副本還沒有移除：{error}",
-  "crewmateMoveLinkedHere": "在 {computer} 上，它使用這台電腦的 {connection} ({provider}) 以 {model} 執行，而不是 {remoteConnection} ({remoteProvider}) 的 {remoteModel}；由 {computer} 自己的金鑰付費。",
-  "crewmateMoveLinkedThere": "在 {computer} 上，它使用該電腦自己的 {connection} ({provider}) 以 {model} 執行，而不是這台電腦的 {homeConnection} ({homeProvider}) 的 {homeModel}；由 {computer} 自己的金鑰付費。",
   "crewmateMoveMergeSettles": "它的合併處理完",
   "crewmateMoveMissingPrograms": "{computer} 上沒有這個任務需要的程式：{programs}。",
   "crewmateMoveMissingProgramsHere": "這台電腦上沒有這個任務需要的程式：{programs}。",

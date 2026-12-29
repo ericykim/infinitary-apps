@@ -384,12 +384,6 @@ Quand un autre ordinateur exécute du travail pour vous, la ligne d’une connex
 Vous saisissez la clé propre à cet autre ordinateur, et il garde lui-même la clé ; l’ordinateur où vit votre second n’en garde aucune copie.
 Avec cette clé, il vérifie le premier modèle que l’ordinateur de votre second a déjà vérifié, puis reprend ses vérifications pour les autres modèles que nomme sa propre liste de modèles ; il vérifie lui-même tout autre modèle.
 Les changements apportés ensuite à la connexion la suivent là-bas.
-
-Chaque connexion personnalisée sur un autre ordinateur peut être liée à une connexion à vous ayant la même adresse et le même protocole.
-Dans le bloc de connexion de cet ordinateur, choisissez **Lier à la connexion de cet ordinateur**, associez chaque modèle à un modèle de l’autre connexion, puis choisissez **Enregistrer le lien**.
-Chaque ordinateur continue d’utiliser sa propre clé.
-Choisissez **Délier** pour supprimer le lien.
-
 Voir [Vos autres ordinateurs](/fr/your-other-computers/).
 
 ## Utilisation {#usage}

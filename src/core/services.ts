@@ -585,17 +585,13 @@ async function buildServices(
         });
     },
     devices: {
+      ids: () => deviceSignIns.view().map((computer) => computer.deviceId),
       said: (deviceId) => deviceSignIns.lastSaid(deviceId),
       nameOf: (deviceId) =>
         deviceSignIns.view().find((device) => device.deviceId === deviceId)?.name ?? deviceId,
-      takes: (deviceId) => deviceSignIns.takesCustomLink(deviceId),
-      inReach: (deviceId) => workDevices.inReach(deviceId),
       known: (deviceId) => !devices.readable() || devices.holds(deviceId),
-      send: (deviceId, remoteProviderId, mirror) =>
-        deviceSignIns.setCustomLink(deviceId, remoteProviderId, mirror),
     },
   });
-  deviceSignIns.onReported((deviceId) => customLinks.reconcileDevice(deviceId));
   // A phone that left the list drops its Diagnostics install ID
   // (docs/sharing.md, "A phone's events"); an unreadable list drops none.
   const keepPhones = () => {

@@ -746,28 +746,33 @@ Its row there says **From this computer** (the first mate's computer, by name on
 ## Linked connections
 
 A custom connection added separately on a computer that runs work has its own random `fm-custom-…` provider id.
-On a computer that lists the `custom-link` change (`docs/contract.md`), each custom connection block in Settings → Intelligence offers **Link with this computer's connection**.
-The sheet lists this computer's own custom connections whose canonical base address (`normalizeCustomApiBase`) and protocol match that connection;
-a different address or protocol is never listed or saved.
+The first mate's computer records a link between one of its own connections and one on a work computer so later work can translate between them; the links live only there.
+A link is `{deviceId, remoteProviderId, homeProviderId, models: [{homeModelId, remoteModelId}]}`,
+stored in this computer's settings under `custom-links` (`SettingsStore.getCustomLinks`) and read through `CustomLinks`.
+No work computer stores or reports a link copy, and no sign-in order sends one.
+A work computer's connections come from its sign-ins report (`ComputerSignIns.custom` and its accounts); an older work computer needs no update to be linked.
+The IPC channels `inf:accounts:custom-link:view`, `:save` and `:remove` (`src/shared/channels/signIns.ts`) read, save and remove links.
 
-The sheet pairs models: each row is one of this computer's models, paired with a model of that computer's connection, preselected when the exact model id matches there.
-A differently named model pairs by hand, each model pairs with at most one model on the other connection, and an unpaired model stays unlinked.
-**Save link** stores `{deviceId, remoteProviderId, homeProviderId, models: [{homeModelId, remoteModelId}]}` in this computer's settings under `custom-links` (`SettingsStore.getCustomLinks`) and sends the inverse to that computer in `inf:sign-ins:custom-link`;
-**Unlink** removes both.
-One connection can be in one link only; linking a connection already in a link asks to unlink it first.
-The work computer keeps its inverse links in a file of its own under its data folder (`CustomLinkMirrorStore`,
-`customLinkMirrorFile`) and reports them as `customLinks` only to a home that lists the change.
-The block then shows **Linked to** this computer's connection, the model pairs and **Unlink**.
-No key, model check or saved provider id changes: each computer keeps its own key, checks and model-board placements, and the first mate's model keeps each computer's own provider id.
+A candidate home connection must match the work connection's canonical base address (`normalizeCustomApiBase`) and protocol; a different address or protocol is never listed or saved.
+Each link pairs models one-to-one: a model pairs with at most one model on the other connection, and an unpaired model stays out of the link.
+A link holds up to `CUSTOM_API_MODELS_MAX` (100) pairs, the same limit a custom connection has for its models.
+No key, secret header, model check or saved provider id changes: each computer keeps its own key, checks and model-board placements, and the first mate's model keeps each computer's own provider id.
 
-Removing or disconnecting either connection,
-or unpairing that computer,
-removes the link on both sides;
-a computer that has not reported since this one started keeps its link;
-a changed canonical address or protocol that saves a new connection removes the old link on the home computer (`CustomLinks.dropHome`,
-`CustomLinks.reconcileHome`);
-the same edit saved on the work computer saves a new connection there and leaves the old connection and its link in place because the old connection still matches the home connection and `CustomLinks.reconcileDevice` restores its mirror on the next report;
-the helper's `inf:sign-ins:remove` clears the inverse link with a connection removed there.
+One link is allowed per connection and work computer: a work connection can be in at most one link on that computer, and a home connection can link to at most one connection on a given work computer.
+The same home connection may link to a connection on each of several work computers.
+Saving a link that would break this is refused with words saying a connection is already linked;
+when every matching home connection is already linked on that work computer,
+`CustomLinkView.alreadyLinked` is true so a reader can say so instead of saying no connection matches.
+
+A work connection that follows a home connection by its account id (`CustomApiView.home.name` equals the home connection's `accountId`) and still matches its address and protocol counts as linked without a stored link,
+paired with the same model ids present on both connections.
+It is not offered for pairing and has no stored link to remove; if it no longer follows or matches, it stops counting as linked.
+
+`CustomLinks.links()` prunes a stored link when its home connection is missing, its work connection is gone, its computer is unpaired, or their canonical address or protocol differ.
+A computer that has not reported since the home started keeps its link until it reports or is unpaired.
+Editing a home connection to a new address or protocol saves a second connection and leaves the original connection and its link in place while both old connections still exist and match;
+`CustomLinks.reconcileHome` only prunes dead links.
+Removing or disconnecting either connection drops the link when links are next read.
 
 ## Lifecycle
 

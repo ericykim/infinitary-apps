@@ -2,7 +2,6 @@ import { randomBytes } from "node:crypto";
 import type { AllowanceReaderCheck } from "@shared/allowanceReader";
 import { hasSince16, speaksCustomApi } from "@shared/contractFeatures";
 import type { CustomHomeDefinition } from "@shared/customApiFile";
-import type { CustomLinkMirror } from "@shared/customLink";
 import { HERE } from "@shared/deviceNames";
 import { type ComputerReach, type DeviceView, deviceRunsWork, reachFrom } from "@shared/devices";
 import type { FmEvent } from "@shared/events";
@@ -102,9 +101,6 @@ const CUSTOM_FROM_HOME = contractChange("custom-connection-from-home");
 /** A computer that checks several of a custom connection's models at once (`custom-checks-at-once.md`). */
 const CUSTOM_CHECKS_AT_ONCE = contractChange("custom-checks-at-once");
 
-/** A computer that keeps the inverse of a link to one of this computer's custom connections (`custom-link.md`). */
-const CUSTOM_LINK = contractChange("custom-link");
-
 /** A computer that signs in to GitLab and GitHub Enterprise from here (`computer-forge-servers.md`). */
 const COMPUTER_FORGE_SERVERS = contractChange("computer-forge-servers");
 
@@ -132,11 +128,6 @@ export type DeviceSignInsOptions = {
    * cut-off it names, and goes on once it no longer does.
    */
   changed?: (deviceId: string) => void;
-  /**
-   * A computer's sign-ins report arrived, after any change: the home's
-   * custom-connection links read it (`CustomLinks.reconcileDevice`).
-   */
-  reported?: (deviceId: string) => void;
   /** The setup card follows a refusal without waking routing as if a report came in. */
   unanswered?: (deviceId: string) => void;
   /**
@@ -218,11 +209,6 @@ export class DeviceSignIns {
     this.unsubscribe = options.work.onWorkDevice((contact) => this.contact(contact));
   }
 
-  /** Hears each computer's sign-ins report after any change (`CustomLinks.reconcileDevice`). */
-  onReported(listener: (deviceId: string) => void): void {
-    this.options.reported = listener;
-  }
-
   /** Each computer that runs work, with what it last said of its sign-ins. */
   view(): DeviceSignInsView[] {
     return this.computers().map((device) => {
@@ -239,7 +225,6 @@ export class DeviceSignIns {
         ...this.setupStatus.get(device.id),
         customApi: speaksCustomApi(this.lastVersion(device.id)?.contract ?? ""),
         ...(this.takesCustomFromHome(device.id) ? { customFromHome: true } : {}),
-        ...(this.takesCustomLink(device.id) ? { customLink: true } : {}),
         keepGoing: this.takesKeepGoing(device.id),
         ...(this.takesLearnedCredits(device.id) ? { learnedCredits: true } : {}),
         allowanceReader: this.takesAllowanceReader(device.id),
@@ -1057,28 +1042,6 @@ export class DeviceSignIns {
     return this.takes(deviceId, CUSTOM_FROM_HOME);
   }
 
-  /** Whether that computer takes `inf:sign-ins:custom-link` (`custom-link.md`). */
-  takesCustomLink(deviceId: string): boolean {
-    return listsChange(this.options.work.version(deviceId)?.changes, CUSTOM_LINK);
-  }
-
-  /**
-   * Saves or removes on that computer the inverse of a link to one of this
-   * computer's custom connections (`docs/custom-api.md`, "Linked
-   * connections"). Resolves once that computer answered the order; its
-   * report arrives after.
-   */
-  async setCustomLink(
-    deviceId: string,
-    remoteProviderId: string,
-    mirror: CustomLinkMirror | null,
-  ): Promise<{ ok: true }> {
-    const who = this.who(deviceId);
-    if (!this.takesCustomLink(deviceId))
-      throw new Error(`Update Infinitary on ${who} to link custom connections.`);
-    return this.send(deviceId, "inf:sign-ins:custom-link", [remoteProviderId, mirror], who);
-  }
-
   /**
    * Reads what this computer's own custom connections say now, each by its
    * account id (`customHomeDefinition`), and sends each computer its share.
@@ -1439,7 +1402,6 @@ export class DeviceSignIns {
     this.push();
     this.options.emit("inf:models:changed", { ok: true });
     this.options.changed?.(deviceId);
-    this.options.reported?.(deviceId);
     this.reported(deviceId);
     return { ok: true };
   }
@@ -1519,7 +1481,6 @@ export class DeviceSignIns {
           if (parsed.success) {
             this.options.emit("inf:models:changed", { ok: true });
             this.options.changed?.(deviceId);
-            this.options.reported?.(deviceId);
             this.reported(deviceId);
           } else {
             this.options.unanswered?.(deviceId);

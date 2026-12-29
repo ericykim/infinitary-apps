@@ -384,12 +384,6 @@ Wenn ein anderer Computer Arbeit für dich ausführt, bietet die Zeile einer eig
 Du gibst den eigenen Schlüssel des anderen Computers ein, und er bewahrt den Schlüssel selbst auf; der Computer, auf dem dein erster Offizier lebt, behält keine Kopie.
 Mit diesem Schlüssel prüft er das erste Modell, das der Computer deines ersten Offiziers schon geprüft hat, und übernimmt dann dessen Prüfungen für die anderen Modelle, die seine eigene Modellliste nennt; jedes andere Modell prüft er selbst.
 Spätere Änderungen an der Verbindung folgen ihr dorthin.
-
-Jede eigene Verbindung auf einem anderen Computer lässt sich mit einer Verbindung von dir mit derselben Adresse und demselben Protokoll verknüpfen.
-Wähle im Verbindungsblock jenes Computers **Mit der Verbindung dieses Computers verknüpfen**, ordne jedes Modell einem Modell der anderen Verbindung zu und wähle **Verknüpfung speichern**.
-Jeder Computer nutzt weiterhin seinen eigenen Schlüssel.
-Wähle **Verknüpfung lösen**, um die Verknüpfung zu entfernen.
-
 Siehe [Deine anderen Computer](/de/your-other-computers/).
 
 ## Nutzung {#usage}

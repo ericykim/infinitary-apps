@@ -38734,53 +38734,6 @@
                         "removed",
                         "at"
                       ]
-                    },
-                    "customLinks": {
-                      "maxItems": 32,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "remoteProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "homeProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "models": {
-                            "maxItems": 64,
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "homeModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                },
-                                "remoteModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                }
-                              },
-                              "required": [
-                                "homeModelId",
-                                "remoteModelId"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "remoteProviderId",
-                          "homeProviderId",
-                          "models"
-                        ]
-                      }
                     }
                   },
                   "required": [
@@ -38804,9 +38757,6 @@
               "type": "boolean"
             },
             "customFromHome": {
-              "type": "boolean"
-            },
-            "customLink": {
               "type": "boolean"
             },
             "keepGoing": {
@@ -75607,7 +75557,7 @@
                     "maxLength": 128
                   },
                   "models": {
-                    "maxItems": 64,
+                    "maxItems": 100,
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -75662,6 +75612,7 @@
                   "type": "string"
                 },
                 "models": {
+                  "maxItems": 100,
                   "type": "array",
                   "items": {
                     "type": "object",
@@ -75688,6 +75639,9 @@
                 "models"
               ]
             }
+          },
+          "alreadyLinked": {
+            "type": "boolean"
           },
           "homeLabel": {
             "type": "string"
@@ -75729,7 +75683,7 @@
                 "maxLength": 128
               },
               "models": {
-                "maxItems": 64,
+                "maxItems": 100,
                 "type": "array",
                 "items": {
                   "type": "object",
@@ -220663,53 +220617,6 @@
                   "removed",
                   "at"
                 ]
-              },
-              "customLinks": {
-                "maxItems": 32,
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "remoteProviderId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "homeProviderId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "models": {
-                      "maxItems": 64,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "homeModelId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          },
-                          "remoteModelId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          }
-                        },
-                        "required": [
-                          "homeModelId",
-                          "remoteModelId"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "remoteProviderId",
-                    "homeProviderId",
-                    "models"
-                  ]
-                }
               }
             },
             "required": [
@@ -246353,53 +246260,6 @@
                         "removed",
                         "at"
                       ]
-                    },
-                    "customLinks": {
-                      "maxItems": 32,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "remoteProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "homeProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "models": {
-                            "maxItems": 64,
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "homeModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                },
-                                "remoteModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                }
-                              },
-                              "required": [
-                                "homeModelId",
-                                "remoteModelId"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "remoteProviderId",
-                          "homeProviderId",
-                          "models"
-                        ]
-                      }
                     }
                   },
                   "required": [
@@ -246423,9 +246283,6 @@
               "type": "boolean"
             },
             "customFromHome": {
-              "type": "boolean"
-            },
-            "customLink": {
               "type": "boolean"
             },
             "keepGoing": {
@@ -249657,53 +249514,6 @@
                         "removed",
                         "at"
                       ]
-                    },
-                    "customLinks": {
-                      "maxItems": 32,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "remoteProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "homeProviderId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 128
-                          },
-                          "models": {
-                            "maxItems": 64,
-                            "type": "array",
-                            "items": {
-                              "type": "object",
-                              "properties": {
-                                "homeModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                },
-                                "remoteModelId": {
-                                  "type": "string",
-                                  "minLength": 1,
-                                  "maxLength": 256
-                                }
-                              },
-                              "required": [
-                                "homeModelId",
-                                "remoteModelId"
-                              ]
-                            }
-                          }
-                        },
-                        "required": [
-                          "remoteProviderId",
-                          "homeProviderId",
-                          "models"
-                        ]
-                      }
                     }
                   },
                   "required": [
@@ -256486,53 +256296,6 @@
                 "removed",
                 "at"
               ]
-            },
-            "customLinks": {
-              "maxItems": 32,
-              "type": "array",
-              "items": {
-                "type": "object",
-                "properties": {
-                  "remoteProviderId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
-                  },
-                  "homeProviderId": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 128
-                  },
-                  "models": {
-                    "maxItems": 64,
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "properties": {
-                        "homeModelId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
-                        },
-                        "remoteModelId": {
-                          "type": "string",
-                          "minLength": 1,
-                          "maxLength": 256
-                        }
-                      },
-                      "required": [
-                        "homeModelId",
-                        "remoteModelId"
-                      ]
-                    }
-                  }
-                },
-                "required": [
-                  "remoteProviderId",
-                  "homeProviderId",
-                  "models"
-                ]
-              }
             }
           },
           "required": [
@@ -260999,84 +260762,6 @@
               ]
             }
           }
-        },
-        "response": {
-          "type": "object",
-          "properties": {
-            "ok": {
-              "type": "boolean",
-              "const": true
-            }
-          },
-          "required": [
-            "ok"
-          ]
-        }
-      },
-      "inf:sign-ins:custom-link": {
-        "effect": "change",
-        "request": {
-          "type": "array",
-          "prefixItems": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 128
-            },
-            {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "remoteProviderId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "homeProviderId": {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 128
-                    },
-                    "models": {
-                      "maxItems": 64,
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "homeModelId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          },
-                          "remoteModelId": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 256
-                          }
-                        },
-                        "required": [
-                          "homeModelId",
-                          "remoteModelId"
-                        ]
-                      }
-                    }
-                  },
-                  "required": [
-                    "remoteProviderId",
-                    "homeProviderId",
-                    "models"
-                  ]
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          ],
-          "items": false,
-          "minItems": 2,
-          "maxItems": 2
         },
         "response": {
           "type": "object",

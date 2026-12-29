@@ -73,7 +73,7 @@ export function startHomeComputerPort({
   /** The models the home's board marks new for a provider, once the news took every list in. */
   newModels: NonNullable<DeviceComputerOptions["newModels"]>;
   /** Links between this computer's custom connections and a work computer's own; absent, none read. */
-  customLinks?: Pick<CustomLinks, "reconcileHome" | "dropHome">;
+  customLinks?: Pick<CustomLinks, "reconcileHome">;
 }) {
   const { vault, served, antigravity } = own;
   const { quota } = homeQuota;

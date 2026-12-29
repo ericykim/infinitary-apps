@@ -102,8 +102,6 @@
   "crewmateMoveLeftCopyFirst": "no se pudo quitar antes la copia de trabajo que dejó en {computer}: {error}",
   "crewmateMoveLeftCopyStays": "la copia de trabajo que dejó en {computer} aún no se ha quitado: {error}",
   "crewmateMoveLeftCopyStaysHere": "la copia de trabajo que dejó en esta computadora aún no se ha quitado: {error}",
-  "crewmateMoveLinkedHere": "En {computer} se ejecuta con la conexión de esta computadora {connection} ({provider}) como {model}, en lugar de {remoteConnection} ({remoteProvider}) como {remoteModel}; paga la clave propia de {computer}.",
-  "crewmateMoveLinkedThere": "En {computer} se ejecuta con su propia conexión {connection} ({provider}) como {model}, en lugar de la de esta computadora {homeConnection} ({homeProvider}) como {homeModel}; paga la clave propia de {computer}.",
   "crewmateMoveMergeSettles": "se resuelva su fusión",
   "crewmateMoveMissingPrograms": "En {computer} falta lo que necesita esta tarea: {programs}.",
   "crewmateMoveMissingProgramsHere": "En esta computadora falta lo que necesita esta tarea: {programs}.",

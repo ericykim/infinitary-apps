@@ -96,8 +96,6 @@
   "crewmateMoveLeftCopyFirst": "{computer} に残った作業コピーを先に削除できませんでした: {error}",
   "crewmateMoveLeftCopyStays": "{computer} に残った作業コピーはまだ削除されていません: {error}",
   "crewmateMoveLeftCopyStaysHere": "このコンピューターに残った作業コピーはまだ削除されていません: {error}",
-  "crewmateMoveLinkedHere": "{computer} では、このコンピューターの {connection} ({provider}) の {model} として実行され、{remoteConnection} ({remoteProvider}) の {remoteModel} の代わりになります。{computer} 自身のキーで支払われます。",
-  "crewmateMoveLinkedThere": "{computer} では、そのコンピューター自身の {connection} ({provider}) の {model} として実行され、このコンピューターの {homeConnection} ({homeProvider}) の {homeModel} の代わりになります。{computer} 自身のキーで支払われます。",
   "crewmateMoveMergeSettles": "マージの確定",
   "crewmateMoveMissingPrograms": "{computer} には、このタスクに必要な {programs} がありません。",
   "crewmateMoveMissingProgramsHere": "このコンピューターには、このタスクに必要な {programs} がありません。",
