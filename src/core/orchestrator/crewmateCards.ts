@@ -367,6 +367,7 @@ export class CrewmateCards {
             kind: "merge",
             after: "close",
           });
+          // i18n-exempt: a checks stop served to the crewmate
           if (reading === "running")
             return stop("checks", "The pull request's checks are still running.", "checks");
         } catch (caught) {
