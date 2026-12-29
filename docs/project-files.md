@@ -101,6 +101,7 @@ the address,
 the name and the key stay in the app;
 `settings.json` takes no `tags` key,
 and one makes the file faulty by name.
+
 ## Reading the files
 
 `ProjectFileRules` (`src/core/projectFiles/projectFileRules.ts`) reads every registered repository's folder in its folder on the computer that runs the first mate.

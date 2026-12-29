@@ -5,7 +5,7 @@
       "kind": "feature",
       "area": "projects",
       "title": "Leave merges to me in a project",
-      "body": "A project can now stop offering merge cards and merging for you. Turn on Leave merges to me in Settings → Projects: Infinitary ends any merge it would run in that project, takes down an open merge card, and shows finished work as a Ready for review note with its change link instead. You merge the change where the project lives, or locally, and the note says when it is merged. Leave merges to me cannot be on with Batched pull requests.",
+      "body": "A project can now stop offering merge cards and merging for you. Turn on Leave merges to me in Settings → Projects: Infinitary ends any merge it would run in that project, takes down an open merge card, and shows finished work as a Ready for review note with its change link instead. You merge the change where the project lives, or locally, and the note says when it is merged or closed without merging. Leave merges to me cannot be on with Batched pull requests.",
       "docsSite": ["projects"],
       "picture": {
         "dark": "leave-merges-to-me-dark.webp",

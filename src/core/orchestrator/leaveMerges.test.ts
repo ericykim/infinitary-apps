@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import type { Card } from "@shared/cards";
 import type { ChangePresentation, MergeCardRequest } from "@shared/changePresentation";
 import type { MergeReview } from "@shared/mergeReview";
+import { CHECK_WORDS } from "@shared/vocabulary";
 import { describe, expect, it, vi } from "vitest";
 import {
   fakeCrewmate,
@@ -22,7 +23,12 @@ import {
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { seedDelivery } from "../../../tests/helpers/taskDelivery";
 import { appTool } from "../axi/appToolWords";
-import { presentationCardBody, presentationContentHash, presentationMarkdown } from "../forge";
+import {
+  type ForgePull,
+  presentationCardBody,
+  presentationContentHash,
+  presentationMarkdown,
+} from "../forge";
 import { EMIT_CARD_TOOL } from "../pi/cardTool";
 import { bindTool } from "../session/tools";
 import { seedProject } from "../workspace/seedProject";
@@ -41,7 +47,7 @@ const heard = (crewmate: ReturnType<typeof fakeCrewmate>) =>
 /** A direct-pr task on GitHub whose story revision 1 is ready for its merge card. */
 async function ready(
   checks: "green" | "pending" | "red" = "green",
-  extras: Pick<SetupExtras, "mergePullRequest"> = {},
+  extras: Pick<SetupExtras, "mergePullRequest" | "readPull"> = {},
 ) {
   const crewmate = fakeCrewmate();
   let story: ChangePresentation | undefined;
@@ -157,7 +163,9 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     expect(card.body).toContain("Ready for review");
     expect(card.body).toContain(`href="https://github.com/octo/meter/pull/7"`);
     expect(card.body).toContain("#7");
-    expect(at.tasks.get(at.taskId)?.delivery?.completionOffers).toBeUndefined();
+    expect(at.tasks.get(at.taskId)?.delivery?.completionOffers).toMatchObject([
+      { headSha: HEAD, prNumber: 7, presentationRevision: 1 },
+    ]);
   });
 
   it("lets emit_card show the same ready note, and refuses any merge action", async () => {
@@ -292,18 +300,32 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     expect(card.actions.some((action) => action.effect?.kind === "merge")).toBe(true);
   });
 
-  it("says Ready for review until the person merges it where the project lives", async () => {
-    const at = await ready("green");
+  it("closes the task when the person merges its pull request outside the app", async () => {
+    const pull: ForgePull = {
+      number: 7,
+      state: "closed",
+      merged: true,
+      headSha: HEAD,
+      branch: "fm/task-meter",
+      base: "main",
+      readiness: "clean",
+    };
+    const at = await ready("green", {
+      readPull: async (_id, number) => (number === 7 ? pull : undefined),
+    });
     at.repos.configure("meter", { leaveMerges: true });
     seedDelivery(at.tasks, at.taskId, { prUrl: "https://github.com/octo/meter/pull/7" });
     await at.call({ id: "ready-meter" });
+    at.crewmate.finishPrompt();
     await tick();
     const card = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
-    // The pull request merged on GitHub, read by the check watch: no
-    // Infinitary merge ran, and the note's line changes to say so.
-    seedDelivery(at.tasks, at.taskId, { ci: "merged" });
-    at.supervisor.cards.refreshSettleFacts([at.taskId]);
+    expect(await at.supervisor.settling.settle.reconcileExternalMerge(at.taskId)).toBe(true);
     await tick();
+    expect(at.tasks.get(at.taskId)).toMatchObject({
+      status: "done",
+      closedReason: "merged",
+      delivery: { ci: "merged" },
+    });
     const merged = at.cards().find((entry) => entry.id === card.id);
     expect(merged?.body).toContain("Merged where the project lives");
     expect(merged?.body).toContain(`href="https://github.com/octo/meter/pull/7"`);
@@ -312,6 +334,173 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     expect(leaveMergesStatusLine(record as NonNullable<typeof record>)).toContain(
       "Merged where the project lives",
     );
+  });
+
+  it("closes the task when the host merge queue merges it after the switch turned on", async () => {
+    let merged = false;
+    const pull: ForgePull = {
+      number: 7,
+      state: "open",
+      merged: false,
+      headSha: HEAD,
+      branch: "fm/task-meter",
+      base: "main",
+      readiness: "clean",
+    };
+    const at = await ready("green", {
+      readPull: async (_id, number) =>
+        number === 7 ? { ...pull, state: merged ? "closed" : "open", merged } : undefined,
+    });
+    at.tasks.delivery.recordPermissionRecords(at.taskId, {
+      mergeAuthorization: {
+        version: 1,
+        id: "90c79f39-4ec4-4587-80ec-1176e5ca282c",
+        generation: 1,
+        issuer: "captain",
+        at: 1,
+        card: { id: "card-merge-meter", offerId: "offer-1", actionId: "merge" },
+        target: {
+          repoId: "meter",
+          host: "github.com",
+          owner: "octo",
+          name: "meter",
+          prNumber: 7,
+          branch: at.tasks.get(at.taskId)?.branch ?? "",
+          delivery: "direct-pr",
+          method: "squash",
+        },
+        after: "close",
+        approvedHead: HEAD,
+        lineage: [],
+        proceedWithOpen: false,
+        status: "standing",
+        waiting: { on: "queue", head: HEAD, at: 1 },
+      },
+    });
+    at.repos.configure("meter", { leaveMerges: true });
+    at.supervisor.leaveMergesProject(
+      at.repos.get("meter") as NonNullable<ReturnType<typeof at.repos.get>>,
+    );
+    await tick();
+    expect(at.tasks.get(at.taskId)?.delivery?.mergeAuthorization?.status).not.toBe("standing");
+    expect(heard(at.crewmate)).toContain("merge queue may still merge there");
+    await at.call({ id: "ready-meter" });
+    at.crewmate.finishPrompt();
+    await tick();
+    // The host's queue merges the pull request after the switch turned on.
+    merged = true;
+    expect(await at.supervisor.settling.settle.reconcileExternalMerge(at.taskId)).toBe(true);
+    await tick();
+    expect(at.tasks.get(at.taskId)).toMatchObject({ status: "done", closedReason: "merged" });
+  });
+
+  it("says Closed without merging once the person closes the pull request unmerged", async () => {
+    const at = await ready("green");
+    at.repos.configure("meter", { leaveMerges: true });
+    seedDelivery(at.tasks, at.taskId, { prUrl: "https://github.com/octo/meter/pull/7" });
+    await at.call({ id: "ready-meter" });
+    await tick();
+    const card = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
+    seedDelivery(at.tasks, at.taskId, { ci: "no-pr" });
+    at.supervisor.cards.refreshSettleFacts([at.taskId]);
+    await tick();
+    const closed = at.cards().find((entry) => entry.id === card.id);
+    expect(closed?.body).toContain("Closed without merging");
+    expect(
+      leaveMergesStatusLine(
+        at.tasks.get(at.taskId) as NonNullable<ReturnType<typeof at.tasks.get>>,
+      ),
+    ).toContain("Closed without merging");
+  });
+
+  it("closes a local-only task when its branch is merged by hand", async () => {
+    const at = await ready("green");
+    vi.spyOn(at.supervisor.facts, "taskDelivery").mockReturnValue("local-only");
+    at.repos.configure("meter", { leaveMerges: true });
+    const landedHead = vi.fn(async () => HEAD);
+    Object.assign(at.workspace, { landedHead });
+    await at.call({ id: "ready-meter" });
+    at.crewmate.finishPrompt();
+    await tick();
+    const card = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
+    expect(card.actions).toEqual([]);
+    expect(at.tasks.get(at.taskId)?.branch).toBeTruthy();
+    expect(await at.supervisor.settling.settle.reconcileLocalLand(at.taskId)).toBe(true);
+    await tick();
+    expect(at.tasks.get(at.taskId)).toMatchObject({
+      status: "done",
+      closedReason: "landed",
+      delivery: { landedHead: HEAD },
+    });
+  });
+
+  it("shows no ready note while checks run or fail", async () => {
+    const pending = await ready("pending");
+    pending.repos.configure("meter", { leaveMerges: true });
+    const pendingAnswer = await pending.call({ id: "ready-meter" });
+    expect(pendingAnswer).toContain("Missing (checks)");
+    expect(pendingAnswer).toContain(`checks read ${CHECK_WORDS.pending}, not passed`);
+    expect(pending.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+
+    const failed = await ready("red");
+    failed.repos.configure("meter", { leaveMerges: true });
+    const failedAnswer = await failed.call({ id: "ready-meter" });
+    expect(failedAnswer).toContain("Missing (checks)");
+    expect(failedAnswer).toContain(`checks read ${CHECK_WORDS.red}, not passed`);
+    expect(failed.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+    expect(failed.tasks.get(failed.taskId)?.delivery?.cardRefusal).toMatchObject({
+      reason: "checks",
+    });
+  });
+
+  it("holds an emit_card ready note while checks run or fail", async () => {
+    const pending = await ready("pending");
+    pending.repos.configure("meter", { leaveMerges: true });
+    const pendingEmit = bindTool(EMIT_CARD_TOOL, pending.specs.at(-1) as CrewmateSpec);
+    await expect(
+      pendingEmit.run({
+        id: "ready-note",
+        title: "The meter reads true",
+        presentation: 1,
+        actions: [],
+      }),
+    ).rejects.toThrow(`checks read ${CHECK_WORDS.pending}, not passed`);
+    expect(pending.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+
+    const failed = await ready("red");
+    failed.repos.configure("meter", { leaveMerges: true });
+    const failedEmit = bindTool(EMIT_CARD_TOOL, failed.specs.at(-1) as CrewmateSpec);
+    await expect(
+      failedEmit.run({
+        id: "ready-note",
+        title: "The meter reads true",
+        presentation: 1,
+        actions: [],
+      }),
+    ).rejects.toThrow(`checks read ${CHECK_WORDS.red}, not passed`);
+    expect(failed.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+  });
+
+  it("holds the ready note at an open wait, naming the first mate", async () => {
+    const at = await ready("green");
+    at.repos.configure("meter", { leaveMerges: true });
+    vi.spyOn(at.tasks.graph, "blockerRefusal").mockReturnValue({
+      text: "This task waits on INF-12, which is still open.",
+    } as ReturnType<typeof at.tasks.graph.blockerRefusal>);
+    const answer = await at.call({ id: "ready-meter" });
+    expect(answer).toContain("Missing (waits): This task waits on INF-12, which is still open.");
+    expect(answer).toContain("Supplied by: the first mate");
+    expect(at.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
+    const emit = bindTool(EMIT_CARD_TOOL, at.specs.at(-1) as CrewmateSpec);
+    await expect(
+      emit.run({
+        id: "ready-note",
+        title: "The meter reads true",
+        presentation: 1,
+        actions: [],
+      }),
+    ).rejects.toThrow(/still waits on open work/);
+    expect(at.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
   });
 
   it("refuses a first mate merge card and takes down an open one when the setting turns on", async () => {

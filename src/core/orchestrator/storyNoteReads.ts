@@ -105,8 +105,11 @@ export class StoryNoteReads {
     )
       return false;
     const approvals = standingApprovals(record.delivery);
+    // Removing the merge button makes a new offer in the same card
+    // lifecycle. The approval still belongs to that card, including on a
+    // quick task with no published story.
     for (const ended of endedByNewWork(record.delivery?.mergeAuthorization))
-      if (this.host.mayApproveAgain(record, ended)) approvals.push(ended); // Removing the merge button makes a new offer in the same card lifecycle. The approval still belongs to that card, including on a quick task with no published story.
+      if (this.host.mayApproveAgain(record, ended)) approvals.push(ended);
     const directed =
       record.pendingSettle?.direction?.cardId === card.id ||
       approvals.some(

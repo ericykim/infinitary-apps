@@ -20,7 +20,6 @@ import {
 } from "./mergeAuthorization";
 import { approvalOwner } from "./mergeIssuerWords";
 import { mergeTargetRepoId } from "./mergeTarget";
-import { readsBuilder } from "./reviewCopy";
 import type { OpenMergeAction, SettleServiceHost } from "./settleHost";
 import { unlandedWorkText } from "./settleWords";
 import { hasMerge, mergesInOwnBatch } from "./workShape";

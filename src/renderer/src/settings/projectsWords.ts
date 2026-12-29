@@ -96,7 +96,7 @@ export const PROJECT_POLICY_WORDS = {
       ? m.settingsProjectsReviewGatePull({ date, task: record.task })
       : undefined;
   },
-  /** The Leave merges to me row's name and its switch's (docs/forge.md, "A project that leaves merges to you"). */
+  /** The Leave merges to me row's name and its switch's (docs/forge.md, "A project that leaves merges to the person"). */
   get leaveMergesTitle() {
     return m.settingsProjectsLeaveMerges();
   },

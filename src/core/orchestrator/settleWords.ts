@@ -411,13 +411,19 @@ export function contributionStatusLine(record: TaskRecord): string {
 
 /**
  * A finished change on a project that leaves merges to the person: its
- * status waits at Ready for review with the change link, and says when the
- * person merged it where the project lives. A local merge or branch with no
- * pull request names the branch at its version instead.
+ * status waits at Ready for review with the change link, says when the
+ * person merged it where the project lives, or when they closed its pull
+ * request without merging. A local merge or branch with no pull request
+ * names the branch at its version instead.
  */
 export function leaveMergesStatusLine(record: TaskRecord): string {
   const merged = record.delivery?.ci === "merged" || record.closedReason === "merged";
-  const words = saidMark(said(merged ? "leaveMergesMerged" : "leaveMergesReady"), "strong");
+  const closed =
+    !merged && record.delivery?.prNumber !== undefined && record.delivery?.ci === "no-pr";
+  const words = saidMark(
+    said(merged ? "leaveMergesMerged" : closed ? "leaveMergesClosed" : "leaveMergesReady"),
+    "strong",
+  );
   const url = record.delivery?.prUrl;
   const number = record.delivery?.prNumber;
   const branch = record.branch;

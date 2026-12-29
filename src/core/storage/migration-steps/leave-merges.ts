@@ -4,7 +4,7 @@ import type { Migration } from "../migration";
 
 /**
  * Whether a project leaves every merge to the person (docs/forge.md,
- * "Leaving merges to the person"), 0 on every existing row, which keeps
+ * "A project that leaves merges to the person"), 0 on every existing row, which keeps
  * offering merge cards and merging as before. `RepoRegistry` is the only
  * writer; no published view reads it. Dropping the column reverses it.
  */

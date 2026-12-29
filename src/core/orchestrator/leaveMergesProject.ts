@@ -38,8 +38,8 @@ export function leavesMergesForTask(
  * The captain turned on Leave merges to me (Settings → Projects) for a
  * project: every kept merge approval in that project ends, every open
  * merge card in it comes down whichever author wrote it, and each
- * crewmate whose card came down hears to show its finished change as a
- * ready note, never a merge.
+ * crewmate whose card came down or whose kept approval ended hears to show
+ * its finished change as a ready note, never a merge.
  */
 export function applyLeaveMerges(host: LeaveMergesHost, repo: RepoView): void {
   if (!leavesMerges(repo)) return;
@@ -82,9 +82,9 @@ export function applyLeaveMerges(host: LeaveMergesHost, repo: RepoView): void {
       withdrawn = true;
     }
     if (withdrawn) host.ladder.syncCaptainGate(record.id, now);
-    if (!withdrawn) continue;
+    if (!withdrawn && !ended) continue;
     // i18n-exempt: wake words served to the crewmate
-    const wake = `The captain turned on Leave merges to me for ${repo.name}. Its merge cards were taken down and any kept merge ended. Show a finished change as a ready note with no merge action by calling ${appTool("show_merge_card")} with the current story, or report its finished work with the change link. Never offer a merge in this project: the person merges where the project lives.`;
+    const wake = `The captain turned on Leave merges to me for ${repo.name}. Any open merge card in it was taken down and any kept merge ended, though a pull request already in the project's own merge queue may still merge there. Show a finished change as a ready note with no merge action by calling ${appTool("show_merge_card")} with the current story, or report its finished work with the change link. Never offer a merge in this project: the person merges where the project lives.`;
     void host.steer.steerInternal(record.id, wake, SUPERVISOR_STEER).catch(() => undefined);
   }
 }

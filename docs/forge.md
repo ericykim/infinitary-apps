@@ -2314,7 +2314,10 @@ whichever author wrote it (`CrewSupervisor.leaveMergesProject`),
 steering a crewmate whose card came down to show the change as a ready note;
 `lintFirstmateCard` and `CardEmits.addFirstmateCard` also refuse a first mate card carrying a merge effect.
 Card, approval, gate and story-note checks resolve the project the merge happens in through the selected target (`checkTarget.repoId`) and a named review's `repoId`.
-A story note in that project is never held for a merge, and once the person merges the change where the project lives its status line reads Merged where the project lives.
+The ready note keeps a completion offer at the version it showed, so when the person merges its pull request where the project lives, or the host's own merge queue merges it after the switch turns on, `SettleService.reconcileExternalMerge` closes the task, and a local branch merged by hand closes it through `SettleService.reconcileLocalLand`.
+A story note in that project is never held for a merge, and its status line reads Merged where the project lives once merged, Closed without merging when the person closes its pull request without merging, and Ready for review while it waits.
+When the project's merges also need a review (`reviewGate`), its pull request opens ready rather than as a draft, since this setting leaves no merge click to mark a draft ready.
+Turning the switch on ends the kept approval in Infinitary only: a pull request already in the host's own merge queue may still merge there, and the task closes when it does.
 
 ### Sending an existing draft without approving its merge
 
