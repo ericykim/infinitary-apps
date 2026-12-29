@@ -41,6 +41,8 @@ import {
   BATCHES_OFF_REFUSAL,
   deliveryChoices,
   type FileSettingsChange,
+  LEAVE_MERGES_BATCH_REFUSAL,
+  leavesMerges,
   NO_CHECKS_REFUSAL,
   type NoChecksChange,
   type NoChecksRecord,
@@ -962,6 +964,11 @@ export class RepoRegistry {
             at: Date.now(),
             from: "person",
           });
+        if (changes.leaveMerges !== undefined)
+          this.db
+            // i18n-exempt: SQL, never shown
+            .prepare("UPDATE repos SET leave_merges = ? WHERE id = ?")
+            .run(changes.leaveMerges ? 1 : 0, id);
         if (changes.batchGap !== undefined)
           this.db
             .prepare("UPDATE repos SET batch_gap_minutes = ? WHERE id = ?")
@@ -1085,6 +1092,13 @@ export class RepoRegistry {
     // Only a newly chosen batch needs the runbook on: a batched project's other settings still change.
     if (changes.delivery === "queue-pr" && repo.delivery !== "queue-pr" && !this.batchesOffered())
       throw new Error(BATCHES_OFF_REFUSAL);
+    // Batched pull requests merges its batch from Infinitary, so it cannot
+    // sit beside a project that leaves every merge to the person.
+    if (
+      (changes.leaveMerges ?? leavesMerges(repo)) &&
+      (changes.delivery ?? repo.delivery) === "queue-pr"
+    )
+      throw new Error(LEAVE_MERGES_BATCH_REFUSAL);
     // Only a project that reads pull request checks, as this patch leaves
     // it, may record that it runs none: a local merge reads no checks.
     if (

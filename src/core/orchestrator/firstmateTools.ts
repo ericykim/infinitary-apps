@@ -733,6 +733,7 @@ export function buildFirstmateTools(
         // lock 3): a settle merge card is refused while its task's own
         // crewmate has yet to emit its merge card.
         crewmateOwesCompletion: (taskId) => supervisor.crewmateCards.crewmateOwesCompletion(taskId),
+        leavesMerges: (taskId, reviewId) => supervisor.leavesMergesTask(taskId, reviewId),
         readTypedMessage: () => typed,
       });
       cardOwner =

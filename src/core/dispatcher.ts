@@ -619,11 +619,13 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
         const batched = changes.delivery === "queue-pr" && current?.delivery !== "queue-pr";
         if (batched && changes.origin === undefined)
           await services.batches.refuseSquashOnly(repoId);
-        return await saveWithBatchName(services, repoId, changes, (rest) =>
+        const configured = await saveWithBatchName(services, repoId, changes, (rest) =>
           saveFollowingFolder(services, repoId, rest, () =>
             configureWithAccount(services, before, repoId, rest),
           ),
         );
+        if (configured.leaveMerges) services.supervisor.leaveMergesProject(configured);
+        return configured;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
         services.broadcastEvent({

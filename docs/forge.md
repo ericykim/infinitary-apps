@@ -2295,6 +2295,16 @@ a reviewer the captain names in a reply,
 and the reviewer's approval to one merge of the approved version;
 `tests/e2e/request-merge.spec.ts` learns the record from the first pull request held for a review and merges an administrator's draft at once.
 
+
+### A project that leaves merges to the person
+
+A project can leave every merge to the person (issue 2666): Settings → Projects' Leave merges to me switch stores `RepoView.leaveMerges` (`src/shared/repos.ts`) and refuses to be on beside Batched pull requests, since a batch merges itself in Infinitary.
+While it is on, `mergeGate` (`src/core/orchestrator/settleRefusals.ts`) refuses every merge actor - the captain's click, the first mate and the app - with the `leave-merges` refusal and no way out, and `ChangeMerge` and `MergeReviews` refuse any direct merge or review merge.
+`show_merge_card` and a saved-story card in that project show the finished change as a note with no actions: its status line reads Ready for review with the change link (`leaveMergesStatusLine`, `src/core/orchestrator/settleWords.ts`), and `withCompletionActions` refuses any merge action.
+Turning the switch on ends every kept merge approval in that project and takes down every open merge card there, whichever author wrote it (`CrewSupervisor.leaveMergesProject`), steering a crewmate whose card came down to show the change as a ready note; `lintFirstmateCard` and `CardEmits.addFirstmateCard` also refuse a first mate card carrying a merge effect.
+Card, approval, gate and story-note checks resolve the project the merge happens in through the selected target (`checkTarget.repoId`) and a named review's `repoId`.
+A story note in that project is never held for a merge, and once the person merges the change where the project lives its status line reads Merged where the project lives.
+
 ### Sending an existing draft without approving its merge
 
 A task may publish its change into an existing draft, or someone may return its published pull request to draft.
