@@ -81,12 +81,16 @@ test("Leave merges to me stops merge cards and shows finished work as a ready no
     const row = await openProject(page, "repo-meterlab");
     const leave = row.getByRole("switch", { name: PROJECT_POLICY_WORDS.leaveMergesTitle });
     await expect(leave).toHaveAttribute("aria-checked", "false");
-    await expect(row).toContainText(PROJECT_POLICY_WORDS.leaveMerges(false, false));
+    await expect(
+      row.getByRole("img", { name: PROJECT_POLICY_WORDS.leaveMerges(false, false), exact: true }),
+    ).toBeVisible();
     expect(saved()).toBe(0);
     await focusOn(leave);
     await pressKey(leave, "Space");
     await expect(leave).toHaveAttribute("aria-checked", "true");
-    await expect(row).toContainText(PROJECT_POLICY_WORDS.leaveMerges(true, false));
+    await expect(
+      row.getByRole("img", { name: PROJECT_POLICY_WORDS.leaveMerges(true, false), exact: true }),
+    ).toBeVisible();
     await expect.poll(saved).toBe(1);
     await pressKey(leave, "Escape");
     await page.keyboard.press("Escape");
