@@ -327,7 +327,9 @@ export class SignInHost {
         this.settled(vault.reapplyCustomHome());
         const view = vault.customViews().find((entry) => entry.accountId === record.id);
         if (!view) throw new Error("This connection could not be saved.");
-        // A changed canonical address or protocol saves a new connection and leaves its old link removed.
+        // A work-side edit that changes the canonical address or protocol saves a new connection
+        // and leaves the old connection's link in place: the old connection still matches the home's,
+        // and CustomLinks.reconcileDevice restores its mirror on the next report.
         if (
           previous &&
           (record.id !== previous.id ||
