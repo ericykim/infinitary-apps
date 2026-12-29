@@ -7,9 +7,11 @@ import {
   type CustomLinkView,
   customLinkMirror,
 } from "@shared/customLink";
-import { englishOf, said } from "@shared/i18n/said";
+import { englishOf, type Said, said, wordSaid } from "@shared/i18n/said";
 import type { ComputerSignIns } from "@shared/signIns";
 import { normalizeCustomApiBase } from "../pi/customApiPolicy";
+
+const worded = (fact: Said) => wordSaid(fact) ?? englishOf(fact);
 
 /** One of a computer's custom connections with its provider id. */
 export type CustomConnection = {
@@ -169,25 +171,25 @@ export class CustomLinks {
     if (!devices.takes(input.deviceId))
       return {
         ok: false,
-        text: englishOf(said("accountsCustomLinkUpdateThere", { computer: name })),
+        text: worded(said("accountsCustomLinkUpdateThere", { computer: name })),
       };
     if (!devices.inReach(input.deviceId))
       return {
         ok: false,
-        text: englishOf(said("accountsCustomLinkOutOfReach", { computer: name })),
+        text: worded(said("accountsCustomLinkOutOfReach", { computer: name })),
       };
     const home = this.options.home().find((entry) => entry.providerId === input.homeProviderId);
-    if (!home) return { ok: false, text: englishOf(said("accountsCustomLinkGoneHere")) };
+    if (!home) return { ok: false, text: worded(said("accountsCustomLinkGoneHere")) };
     const remote = this.remote(input.deviceId, input.remoteProviderId);
     if (!remote)
       return {
         ok: false,
-        text: englishOf(said("accountsCustomLinkGoneThere", { computer: name })),
+        text: worded(said("accountsCustomLinkGoneThere", { computer: name })),
       };
     if (!this.matches(home.view, remote.view))
       return {
         ok: false,
-        text: englishOf(said("accountsCustomLinkMismatch", { home: home.view.label })),
+        text: worded(said("accountsCustomLinkMismatch", { home: home.view.label })),
       };
     const stored = this.links();
     const clash = stored.find(
@@ -203,7 +205,7 @@ export class CustomLinks {
     if (clash)
       return {
         ok: false,
-        text: englishOf(said("accountsCustomLinkAlreadyLinked")),
+        text: worded(said("accountsCustomLinkAlreadyLinked")),
       };
     const homeModels = new Set(home.view.models.map((model) => model.id));
     const remoteModels = new Set(remote.view.models.map((model) => model.id));
@@ -213,7 +215,7 @@ export class CustomLinks {
       if (!homeModels.has(pair.homeModelId))
         return {
           ok: false,
-          text: englishOf(
+          text: worded(
             said("accountsCustomLinkHomeModelGone", {
               home: home.view.label,
               model: pair.homeModelId,
@@ -223,7 +225,7 @@ export class CustomLinks {
       if (!remoteModels.has(pair.remoteModelId))
         return {
           ok: false,
-          text: englishOf(
+          text: worded(
             said("accountsCustomLinkRemoteModelGone", {
               computer: name,
               connection: remote.view.label,
@@ -232,7 +234,7 @@ export class CustomLinks {
           ),
         };
       if (pairedHome.has(pair.homeModelId) || pairedRemote.has(pair.remoteModelId))
-        return { ok: false, text: englishOf(said("accountsCustomLinkModelOnce")) };
+        return { ok: false, text: worded(said("accountsCustomLinkModelOnce")) };
       pairedHome.add(pair.homeModelId);
       pairedRemote.add(pair.remoteModelId);
     }
