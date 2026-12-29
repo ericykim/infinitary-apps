@@ -764,11 +764,12 @@ Removing or disconnecting either connection,
 or unpairing that computer,
 removes the link on both sides;
 a computer that has not reported since this one started keeps its link;
-a changed canonical address or protocol,
+a changed canonical address or protocol saved on this computer,
 which saves a new connection,
 leaves the old link removed (`CustomLinks.reconcileHome`,
-`CustomLinks.reconcileDevice`,
-and the helper's `inf:sign-ins:remove` and `inf:sign-ins:custom-save`).
+`CustomLinks.reconcileDevice`);
+the same edit saved on the work computer saves a new connection there and leaves the old connection and its link in place,
+while the helper's `inf:sign-ins:remove` clears the inverse link with a connection removed there.
 
 ## Lifecycle
 
