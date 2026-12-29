@@ -58,7 +58,6 @@ import { TaskIntake } from "./intake";
 import { IntegrationAsks } from "./integrationAsks";
 import { boundJob, crewJob } from "./jobWakes";
 import { LiveTaskNotices } from "./liveTaskNotices";
-import { applyLeaveMerges, leavesMergesForTask, type RepoView } from "./leaveMergesProject";
 import { standingAuthorization } from "./mergeAuthorization";
 import { MergeDirections } from "./mergeDirections";
 import { approvalOwner } from "./mergeIssuerWords";
@@ -466,7 +465,6 @@ export class CrewSupervisor {
       mergeWithoutApproval: (card) => this.cardActions.merges.mergeWithoutApproval(card),
       mergeBehind: (card) => this.cardActions.merges.mergeBehind(card),
       mergeFellBehind: (cardId, behind) => this.cardActions.merges.mergeFellBehind(cardId, behind),
-      leavesMergesForMerge: (taskId, reviewId) => leavesMergesForTask(this, taskId, reviewId),
       holdsUntilMerge: (card) => this.storyNotes.holdsUntilMerge(card),
       closesUnshown: (card) => this.storyNotes.closesUnshown(card),
       reworkHold: (card, waitedAt) =>
@@ -1405,8 +1403,6 @@ export class CrewSupervisor {
   private bypassesSupervision(taskId: string): boolean {
     return this.options.tasks.get(taskId)?.shape?.kind === "review";
   }
-
-  leaveMergesProject = (repo: RepoView): void => applyLeaveMerges(this, repo);
 
   policiesChanged(
     taskId: string,

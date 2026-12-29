@@ -33,7 +33,7 @@ import { EMIT_CARD_TOOL } from "../pi/cardTool";
 import { bindTool } from "../session/tools";
 import { seedProject } from "../workspace/seedProject";
 import type { CrewmateSpec } from "./crewSession";
-import { leavesMergesForTask } from "./leaveMergesProject";
+import { applyLeaveMerges, leavesMergesForTask } from "./leaveMergesProject";
 import type { MergeCardWalk } from "./mergeCardSteps";
 import { leaveMergesStatusLine } from "./settleWords";
 
@@ -145,10 +145,79 @@ async function ready(
   const setChecks = (now: typeof checks) => {
     reading = now;
   };
-  return { ...at, crewmate, taskId, call, setChecks };
+  const revise = (nextHead: string) => {
+    if (!story) throw new Error("No story yet");
+    const previous = story;
+    const revised: ChangePresentation = {
+      ...previous,
+      revision: 2,
+      base: nextHead,
+      head: nextHead,
+      whatChanged: [...previous.whatChanged, "The meter's dial was checked again."],
+    };
+    story = revised;
+    const nextRegion = presentationMarkdown(revised, new Map(), "passed");
+    const publication = {
+      revision: 2,
+      head: nextHead,
+      state: "confirmed" as const,
+      region: nextRegion,
+      regionHash: createHash("sha256").update(nextRegion).digest("hex"),
+      contentHash: presentationContentHash(revised),
+      number: 7,
+    };
+    at.tasks.delivery.updateChangePresentation(taskId, () => ({
+      revisions: [previous, revised],
+      receipts: [],
+      publication,
+      published: publication,
+    }));
+    seedDelivery(at.tasks, taskId, { headSha: nextHead, ci: "green" });
+    if (next.ready) {
+      next.ready.revision = 2;
+      next.ready.head = nextHead;
+    }
+  };
+  return { ...at, crewmate, taskId, call, setChecks, revise };
 }
 
 describe("a project that leaves merges to the person (issue 2666)", () => {
+  it("shows a contribution's published presentation while checks run and a wait is open", async () => {
+    const at = await ready("pending");
+    at.repos.configure("meter", { leaveMerges: true });
+    seedDelivery(at.tasks, at.taskId, {
+      contribution: {
+        upstream: {
+          id: 1,
+          fullName: "octo/meter",
+          origin: "https://github.com/octo/meter.git",
+        },
+        fork: {
+          id: 2,
+          fullName: "ekim/meter",
+          origin: "https://github.com/ekim/meter.git",
+        },
+        destination: "upstream",
+      },
+      contributionState: { number: 7, state: "open" },
+    });
+    vi.spyOn(at.tasks.graph, "blockerRefusal").mockReturnValue({
+      text: "This task waits on INF-12, which is still open.",
+    } as ReturnType<typeof at.tasks.graph.blockerRefusal>);
+    const emit = bindTool(EMIT_CARD_TOOL, at.specs.at(-1) as CrewmateSpec);
+    await emit.run({
+      id: "contribution-note",
+      title: "The meter reads true",
+      presentation: 1,
+      actions: [],
+    });
+    await tick();
+    const card = at.cards().find((entry) => entry.id.includes("contribution-note")) as Card;
+    expect(card.actions).toEqual([]);
+    expect(card.body).toContain("Ready for review");
+    expect(at.tasks.get(at.taskId)?.delivery?.contributionState?.state).toBe("open");
+  });
+
   it("shows the finished change as a ready note with its change link and no merge action", async () => {
     const at = await ready("green");
     at.repos.configure("meter", { leaveMerges: true });
@@ -230,7 +299,8 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     expect(card.actions.some((action) => action.effect?.kind === "merge")).toBe(true);
     const ended = vi.spyOn(at.supervisor.settling.approvals, "endAuthorization");
     at.repos.configure("meter", { leaveMerges: true });
-    at.supervisor.leaveMergesProject(
+    applyLeaveMerges(
+      at.supervisor,
       at.repos.get("meter") as NonNullable<ReturnType<typeof at.repos.get>>,
     );
     await tick();
@@ -280,7 +350,8 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
       },
     });
     at.repos.configure("meter", { leaveMerges: true });
-    at.supervisor.leaveMergesProject(
+    applyLeaveMerges(
+      at.supervisor,
       at.repos.get("meter") as NonNullable<ReturnType<typeof at.repos.get>>,
     );
     await at.supervisor.settling.kept.runMergeAuthorization(at.taskId);
@@ -378,7 +449,8 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
       },
     });
     at.repos.configure("meter", { leaveMerges: true });
-    at.supervisor.leaveMergesProject(
+    applyLeaveMerges(
+      at.supervisor,
       at.repos.get("meter") as NonNullable<ReturnType<typeof at.repos.get>>,
     );
     await tick();
@@ -434,12 +506,42 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     });
   });
 
+  it("closes a revised ready note after a hand merge at its newest head", async () => {
+    const at = await ready("green");
+    vi.spyOn(at.supervisor.facts, "taskDelivery").mockReturnValue("local-only");
+    at.repos.configure("meter", { leaveMerges: true });
+    await at.call({ id: "ready-meter" });
+    at.crewmate.finishPrompt();
+    await tick();
+    const card = at.cards().find((entry) => entry.title === "The meter reads true") as Card;
+    const nextHead = "8f2c0e7d4a1b9e6f3c5d8a0b2e4f6c8d0a1b3c5d";
+    at.revise(nextHead);
+    await at.call({ id: "ready-meter" });
+    await tick();
+    const revised = at.cards().find((entry) => entry.id === card.id) as Card;
+    const offers = at.tasks.get(at.taskId)?.delivery?.completionOffers ?? [];
+    expect(revised.offerId).toBeTruthy();
+    expect(
+      offers.some((offer) => offer.cardId === card.id && offer.offerId !== revised.offerId),
+    ).toBe(true);
+    const landedHead = vi.fn(async () => nextHead);
+    Object.assign(at.workspace, { landedHead });
+    expect(await at.supervisor.settling.settle.reconcileLocalLand(at.taskId)).toBe(true);
+    await tick();
+    expect(at.tasks.get(at.taskId)).toMatchObject({
+      status: "done",
+      closedReason: "landed",
+      delivery: { landedHead: nextHead },
+    });
+  });
+
   it("shows no ready note while checks run or fail", async () => {
     const pending = await ready("pending");
     pending.repos.configure("meter", { leaveMerges: true });
     const pendingAnswer = await pending.call({ id: "ready-meter" });
     expect(pendingAnswer).toContain("Missing (checks)");
     expect(pendingAnswer).toContain(`checks read ${CHECK_WORDS.pending}, not passed`);
+    expect(pendingAnswer).not.toContain("emit the merge card");
     expect(pending.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
 
     const failed = await ready("red");
@@ -447,6 +549,8 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     const failedAnswer = await failed.call({ id: "ready-meter" });
     expect(failedAnswer).toContain("Missing (checks)");
     expect(failedAnswer).toContain(`checks read ${CHECK_WORDS.red}, not passed`);
+    expect(failedAnswer).toContain("emit no merge card");
+    expect(failedAnswer).not.toContain("Merge anyway");
     expect(failed.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
     expect(failed.tasks.get(failed.taskId)?.delivery?.cardRefusal).toMatchObject({
       reason: "checks",
@@ -454,30 +558,36 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
   });
 
   it("holds an emit_card ready note while checks run or fail", async () => {
+    const refusal = async (tool: ReturnType<typeof bindTool>) => {
+      try {
+        await tool.run({
+          id: "ready-note",
+          title: "The meter reads true",
+          presentation: 1,
+          actions: [],
+        });
+        return "";
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    };
     const pending = await ready("pending");
     pending.repos.configure("meter", { leaveMerges: true });
     const pendingEmit = bindTool(EMIT_CARD_TOOL, pending.specs.at(-1) as CrewmateSpec);
-    await expect(
-      pendingEmit.run({
-        id: "ready-note",
-        title: "The meter reads true",
-        presentation: 1,
-        actions: [],
-      }),
-    ).rejects.toThrow(`checks read ${CHECK_WORDS.pending}, not passed`);
+    const pendingAnswer = await refusal(pendingEmit);
+    expect(pendingAnswer).toContain(`checks read ${CHECK_WORDS.pending}, not passed`);
+    expect(pendingAnswer).toContain("the ready note waits for its checks");
+    expect(pendingAnswer).toContain("emit no merge card");
+    expect(pendingAnswer).not.toContain("emit the merge card");
     expect(pending.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
 
     const failed = await ready("red");
     failed.repos.configure("meter", { leaveMerges: true });
     const failedEmit = bindTool(EMIT_CARD_TOOL, failed.specs.at(-1) as CrewmateSpec);
-    await expect(
-      failedEmit.run({
-        id: "ready-note",
-        title: "The meter reads true",
-        presentation: 1,
-        actions: [],
-      }),
-    ).rejects.toThrow(`checks read ${CHECK_WORDS.red}, not passed`);
+    const failedAnswer = await refusal(failedEmit);
+    expect(failedAnswer).toContain(`checks read ${CHECK_WORDS.red}, not passed`);
+    expect(failedAnswer).toContain("emit no merge card");
+    expect(failedAnswer).not.toContain("Merge anyway");
     expect(failed.cards().some((entry) => entry.title === "The meter reads true")).toBe(false);
   });
 
@@ -520,7 +630,7 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     expect(at.supervisor.cards.get(id)).toBeDefined();
     at.repos.configure("meter", { leaveMerges: true });
     const meter = at.repos.get("meter") as NonNullable<ReturnType<typeof at.repos.get>>;
-    at.supervisor.leaveMergesProject(meter);
+    applyLeaveMerges(at.supervisor, meter);
     await tick();
     expect(at.supervisor.cards.get(id)).toBeUndefined();
     expect(() =>
@@ -574,7 +684,7 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
     );
     const ended = vi.spyOn(at.supervisor.settling.approvals, "endAuthorization");
     const otherRepo = at.repos.get("other") as NonNullable<ReturnType<typeof at.repos.get>>;
-    at.supervisor.leaveMergesProject(otherRepo);
+    applyLeaveMerges(at.supervisor, otherRepo);
     await tick();
     expect(at.cards().some((entry) => entry.id === card.id)).toBe(false);
     expect(ended).toHaveBeenCalledWith(

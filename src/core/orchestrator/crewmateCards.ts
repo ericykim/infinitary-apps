@@ -107,7 +107,11 @@ import { skipRulesStrip, writeAskStrip } from "./requestStrips";
 import { keepFindingShown, withReviewAdvice } from "./reviewAdvices";
 import type { MergeBehind } from "./settleCardFacts";
 import type { SettleOwners } from "./settleOwners";
-import { contributionStatusLine, directionRevisionMark, leaveMergesStatusLine } from "./settleWords";
+import {
+  contributionStatusLine,
+  directionRevisionMark,
+  leaveMergesStatusLine,
+} from "./settleWords";
 import { seenBefore, sinceSeenNotice, sinceSeenSection } from "./sinceSeen";
 import { stepsMomentUnsaidWake } from "./startWakes";
 import { checkPlanBranches } from "./taskInto";
@@ -363,10 +367,13 @@ export class CrewmateCards {
       const waiting = this.options.tasks.graph.blockerRefusal(task.id);
       if (waiting) {
         try {
-          const reading = await pendingCiGate(this.checksDeps, task.id, stableId, {
-            kind: "merge",
-            after: "close",
-          });
+          const reading = await pendingCiGate(
+            this.checksDeps,
+            task.id,
+            stableId,
+            { kind: "merge", after: "close" },
+            { forNote: true },
+          );
           // i18n-exempt: a checks stop served to the crewmate
           if (reading === "running")
             return stop("checks", "The pull request's checks are still running.", "checks");
@@ -685,6 +692,7 @@ export class CrewmateCards {
     const readyNote =
       presentationChecked !== undefined &&
       (input.actions ?? []).length === 0 &&
+      !this.contributing(task.id) &&
       this.leaveMergesOn(task.id);
     const share = drawnShare === undefined ? this.shareAsked(task.id, input.actions) : undefined;
     if (share)
@@ -1334,6 +1342,7 @@ export class CrewmateCards {
       card.id,
       mergeOf(card.actions) ??
         (readyNote ? { kind: "merge" as const, after: "close" as const } : undefined),
+      readyNote ? { forNote: true } : undefined,
     );
     const advisory =
       card.actions?.length &&

@@ -2310,10 +2310,14 @@ its status line reads Ready for review with the change link (`leaveMergesStatusL
 `src/core/orchestrator/settleWords.ts`),
 and `withCompletionActions` refuses any merge action.
 Turning the switch on ends every kept merge approval in that project and takes down every open merge card there,
-whichever author wrote it (`CrewSupervisor.leaveMergesProject`),
-steering a crewmate whose card came down to show the change as a ready note;
+whichever author wrote it (`applyLeaveMerges`, `src/core/orchestrator/leaveMergesProject.ts`),
+steering a crewmate whose card came down or whose kept approval ended to show the change as a ready note,
+and the wake says that a pull request already in the host's own merge queue may still merge there;
 `lintFirstmateCard` and `CardEmits.addFirstmateCard` also refuse a first mate card carrying a merge effect.
 Card, approval, gate and story-note checks resolve the project the merge happens in through the selected target (`checkTarget.repoId`) and a named review's `repoId`.
+The ready note waits on the same checks and task waits as a merge card,
+and pending or failed checks refuse it in its own words, asking for no merge card;
+a contribution's note is not held by them, since a contribution never merges in Infinitary.
 The ready note keeps a completion offer at the version it showed,
 so when the person merges its pull request where the project lives,
 or the host's own merge queue merges it after the switch turns on,
@@ -4814,7 +4818,15 @@ The design follows the firstmate repo's PR poll: a watcher that is not a model, 
   An automatic close records the closed state synchronously before awaiting idle runtime shutdown, so new guidance cannot be accepted and then purged during that wait.
   This monitor survives a plain-reply “I'll merge the PR” choice without interpreting the button's words; it follows the task's recorded pull request, not unrelated pull requests reviewed by that task.
   A missing, unreadable or closed-but-unmerged pull request never closes the task, and its named read continues on later ticks.
-  A local-only task's branch merged outside the app, such as by a person's own `git merge`, is read on the tick's `local-lands` rider (`CrewWatch.readLocalLands`, `SettleService.reconcileLocalLand`): once the branch's head is in the branch its work lands into (`landingBranch`) and is the version its open `after: close` merge card was shown for, the task closes done/landed under the same idle and close checks, writing nothing; a merge card pressed for a branch already in lands it the same way.
+  A local-only task's branch merged outside the app,
+  such as by a person's own `git merge`,
+  is read on the tick's `local-lands` rider (`CrewWatch.readLocalLands`,
+  `SettleService.reconcileLocalLand`):
+  once the branch's head is in the branch its work lands into (`landingBranch`),
+  and is the version its open `after: close` merge card or its open Leave merges to me ready note with a completion offer was shown for,
+  the task closes done/landed under the same idle and close checks,
+  writing nothing;
+  a merge card pressed for a branch already in lands it the same way.
   A named pull request needs only the project's saved host identity, not a reachable working copy or local project folder.
   A working copy on an unreachable computer remains recorded as present until `PlacedSessions` and `PlacedCopies` save its unmerged work and retire it on reconnection; the task itself is already done.
   It skips a task idle behind another task, the work posture the Tasks dot shows as blocked by another task (`CheckWatcherHost.idleBehindOtherWork`): the host does not read that task's checks while it waits, and its crewmate reads them itself on resuming.

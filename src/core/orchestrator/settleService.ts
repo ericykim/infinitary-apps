@@ -721,9 +721,12 @@ export class SettleService {
         : undefined;
     const closingCardId = mergeCardId ?? noteCardId;
     if (!closingCardId) return false;
-    const offered = record.delivery?.completionOffers?.find(
-      (offer) => offer.cardId === closingCardId,
-    );
+    const closingCard = this.host.cards.get(closingCardId);
+    const offered = closingCard?.offerId
+      ? record.delivery?.completionOffers?.find(
+          (offer) => offer.cardId === closingCardId && offer.offerId === closingCard.offerId,
+        )
+      : undefined;
     const head = await this.host.workspace
       .landedHead({ taskId, branch, repoDir })
       .catch(() => undefined);

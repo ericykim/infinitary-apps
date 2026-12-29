@@ -4,7 +4,7 @@ import { failedBatch } from "@shared/checkSnapshot";
 import { hasChangeRequests } from "@shared/forge";
 import { englishOf, type SaidPart, said, saidLine, saidPart } from "@shared/i18n/said";
 import { MERGE_HOLD_REFUSAL } from "@shared/plainProblem";
-import { deliveryForRecord, leavesMerges, opensPullRequest, ownsBatches } from "@shared/repos";
+import { deliveryForRecord, leavesMerges, opensPullRequest } from "@shared/repos";
 import { forgeLocationOf } from "../forge";
 import { currentChange } from "../storage/changeProjection";
 import { answerAsks } from "../storage/decisionStore";
@@ -1390,19 +1390,6 @@ export class KeptApproval {
       },
     });
     return { head, changed };
-  }
-
-  /** Whether the task's own change merges in this person's batch (docs/forge.md, "Batches of your own"). */
-  private ownBatch(
-    record: TaskRecord,
-    repo: ReturnType<RepoRegistry["get"]>,
-    review: { repoId?: string } | undefined,
-  ): boolean {
-    return (
-      !review &&
-      repo !== undefined &&
-      ownsBatches(deliveryForRecord(record, repo.delivery, repo), repo) === true
-    );
   }
 
   /**

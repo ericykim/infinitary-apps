@@ -92,6 +92,7 @@ import { setAsideHandlers } from "./homeMove/setAsideHome";
 import type { HostCapabilities } from "./host";
 import { isAllowedOpenExternalUrl } from "./openExternal";
 import { CardChoiceUnavailableError } from "./orchestrator/cardActions";
+import { applyLeaveMerges } from "./orchestrator/leaveMergesProject";
 import { withPlaceQuestion } from "./orchestrator/placeQuestion";
 import { projectFilterOf } from "./orchestrator/projectFilter";
 import { removeOverflowFiles } from "./overflow";
@@ -624,7 +625,7 @@ export function createCoreDispatcher(options: CoreDispatcherOptions): CoreDispat
             configureWithAccount(services, before, repoId, rest),
           ),
         );
-        if (configured.leaveMerges) services.supervisor.leaveMergesProject(configured);
+        if (configured.leaveMerges) applyLeaveMerges(services.supervisor, configured);
         return configured;
       } catch (caught) {
         const text = caught instanceof Error ? caught.message : String(caught);
