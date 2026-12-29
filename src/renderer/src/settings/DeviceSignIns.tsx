@@ -36,6 +36,7 @@ import { useReaderSheet } from "./AllowanceReaderSheet";
 import { type AccountArrival, type ArrivalReach, HOME_GROUP } from "./accountArrival";
 import { ACCOUNT_DRAWS, CUSTOM_DRAWS } from "./accountPresses";
 import { awayNote, computerTabWhy, DEVICE_SIGN_INS_WORDS, groupRowView } from "./accountRows";
+import { CustomConnectionLink } from "./CustomConnectionLink";
 import { DeviceSignInWait, deviceSignInWaitLine } from "./DeviceSignInWait";
 import { checkLineKey, checkModels, computerModelCheck, useModelChecks } from "./modelChecks";
 import { rowAt, type SettingDraw } from "./settingSave";
@@ -580,7 +581,14 @@ function ComputerGroup({
                 },
               }}
               {...(device.accountSettings ? {} : { pauseOff: update })}
-            />
+            >
+              <CustomConnectionLink
+                deviceId={device.deviceId}
+                providerId={customAccount(view.accountId).account?.providerId ?? ""}
+                capable={device.customLink === true}
+                view={view}
+              />
+            </ComputerCustomConnection>
           ))}
           {device.signIns && listedAccounts.length === 0 && custom.length === 0 && (
             <div

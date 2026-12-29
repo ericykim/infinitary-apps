@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { isCustomApiProvider } from "@shared/customApi";
 import { settingFrom } from "@shared/envSettings";
 import { installSshHostName, type KnownForgeHost } from "@shared/forge";
 import { saidLine } from "@shared/i18n/said";
@@ -23,6 +24,7 @@ import type { Computer } from "./computers/computers";
 import { startHomeComputerPort } from "./computers/homeComputerPort";
 import { bindHomeFolders } from "./computers/homeFolders";
 import type { CoreServiceOptions, CoreServices } from "./coreServices";
+import { CustomLinks } from "./customLinks/customLinks";
 import { startHomeQuestions } from "./decisions/homeQuestions";
 import { startCorrections } from "./decisions/startCorrections";
 import { startTaskTagger } from "./decisions/taskTagger";
@@ -568,6 +570,32 @@ async function buildServices(
   } = homeDevices;
   budgetCopies = () => deviceSignIns.view().flatMap((computer) => budgetCopiesOf(computer.signIns));
   const deviceById = (id: string) => devices.list().find((device) => device.id === id);
+  // Links between this computer's custom connections and a work computer's own (docs/custom-api.md, "Linked connections").
+  const customLinks = new CustomLinks({
+    getLinks: () => settings.getCustomLinks(),
+    setLinks: (links) => settings.setCustomLinks(links),
+    home: () => {
+      const views = vault.customViews();
+      return vault
+        .list()
+        .filter((account) => isCustomApiProvider(account.providerId))
+        .flatMap((account) => {
+          const view = views.find((entry) => entry.accountId === account.id);
+          return view ? [{ providerId: account.providerId, accountId: account.id, view }] : [];
+        });
+    },
+    devices: {
+      said: (deviceId) => deviceSignIns.lastSaid(deviceId),
+      nameOf: (deviceId) =>
+        deviceSignIns.view().find((device) => device.deviceId === deviceId)?.name ?? deviceId,
+      takes: (deviceId) => deviceSignIns.takesCustomLink(deviceId),
+      inReach: (deviceId) => workDevices.inReach(deviceId),
+      known: (deviceId) => !devices.readable() || devices.holds(deviceId),
+      send: (deviceId, remoteProviderId, mirror) =>
+        deviceSignIns.setCustomLink(deviceId, remoteProviderId, mirror),
+    },
+  });
+  deviceSignIns.onReported((deviceId) => customLinks.reconcileDevice(deviceId));
   // A phone that left the list drops its Diagnostics install ID
   // (docs/sharing.md, "A phone's events"); an unreadable list drops none.
   const keepPhones = () => {
@@ -1468,6 +1496,7 @@ async function buildServices(
     saidPolicies,
     newModels: boardNewModels,
     ownFiles: () => files.own,
+    customLinks,
   });
   bindHomeFolders({ computerPort, files, repos, projectSetups, homeName });
   if (!options.paused) ticker.start();
@@ -1758,6 +1787,7 @@ async function buildServices(
     placed,
     keptRunning,
     leftovers: leftoverPrograms,
+    customLinks,
     webSearchKeys,
     cloudSandboxes: cloud,
     liveVoice,

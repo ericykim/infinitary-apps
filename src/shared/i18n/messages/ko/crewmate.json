@@ -96,6 +96,8 @@
   "crewmateMoveLeftCopyFirst": "{computer}에 남은 작업 사본을 먼저 제거하지 못했어요: {error}",
   "crewmateMoveLeftCopyStays": "{computer}에 남은 작업 사본이 아직 제거되지 않았어요: {error}",
   "crewmateMoveLeftCopyStaysHere": "이 컴퓨터에 남은 작업 사본이 아직 제거되지 않았어요: {error}",
+  "crewmateMoveLinkedHere": "{computer}에서는 이 컴퓨터의 {connection} ({provider})을 {model}(으)로 실행하며, {remoteConnection} ({remoteProvider})의 {remoteModel} 대신 사용해요. {computer}의 자체 키로 결제돼요.",
+  "crewmateMoveLinkedThere": "{computer}에서는 자체 {connection} ({provider})을 {model}(으)로 실행하며, 이 컴퓨터의 {homeConnection} ({homeProvider})의 {homeModel} 대신 사용해요. {computer}의 자체 키로 결제돼요.",
   "crewmateMoveMergeSettles": "병합 마무리",
   "crewmateMoveMissingPrograms": "{computer}에는 이 작업에 필요한 프로그램이 없어요: {programs}.",
   "crewmateMoveMissingProgramsHere": "이 컴퓨터에는 이 작업에 필요한 프로그램이 없어요: {programs}.",

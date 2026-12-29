@@ -105,6 +105,8 @@
   "crewmateMoveLeftCopyFirst": "nie udało się najpierw usunąć kopii roboczej pozostawionej na komputerze {computer}: {error}",
   "crewmateMoveLeftCopyStays": "kopia robocza pozostawiona na komputerze {computer} nie jest jeszcze usunięta: {error}",
   "crewmateMoveLeftCopyStaysHere": "kopia robocza pozostawiona na tym komputerze nie jest jeszcze usunięta: {error}",
+  "crewmateMoveLinkedHere": "Na {computer} działa ono przez połączenie tego komputera {connection} ({provider}) jako {model}, zamiast {remoteConnection} ({remoteProvider}) jako {remoteModel}; płaci własny klucz komputera {computer}.",
+  "crewmateMoveLinkedThere": "Na {computer} działa ono przez własne połączenie {connection} ({provider}) jako {model}, zamiast połączenia tego komputera {homeConnection} ({homeProvider}) jako {homeModel}; płaci własny klucz komputera {computer}.",
   "crewmateMoveMergeSettles": "zakończy się jego scalanie",
   "crewmateMoveMissingPrograms": "Na komputerze {computer} brakuje programów, których potrzebuje to zadanie: {programs}.",
   "crewmateMoveMissingProgramsHere": "Na tym komputerze brakuje programów, których potrzebuje to zadanie: {programs}.",

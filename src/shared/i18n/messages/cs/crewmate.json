@@ -105,6 +105,8 @@
   "crewmateMoveLeftCopyFirst": "pracovní kopii, kterou nechal na počítači {computer}, se nepodařilo nejdřív odstranit: {error}",
   "crewmateMoveLeftCopyStays": "pracovní kopie, kterou nechal na počítači {computer}, ještě není odstraněná: {error}",
   "crewmateMoveLeftCopyStaysHere": "pracovní kopie, kterou nechal na tomto počítači, ještě není odstraněná: {error}",
+  "crewmateMoveLinkedHere": "Na počítači {computer} úkol běží přes připojení tohoto počítače {connection} ({provider}) jako {model} místo přes {remoteConnection} ({remoteProvider}) jako {remoteModel}; platí vlastní klíč počítače {computer}.",
+  "crewmateMoveLinkedThere": "Na počítači {computer} úkol běží přes jeho vlastní připojení {connection} ({provider}) jako {model} místo přes připojení tohoto počítače {homeConnection} ({homeProvider}) jako {homeModel}; platí vlastní klíč počítače {computer}.",
   "crewmateMoveMergeSettles": "se dokončí jeho sloučení",
   "crewmateMoveMissingPrograms": "Na počítači {computer} chybí programy, které tento úkol potřebuje: {programs}.",
   "crewmateMoveMissingProgramsHere": "Na tomto počítači chybí programy, které tento úkol potřebuje: {programs}.",

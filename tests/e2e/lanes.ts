@@ -141,6 +141,7 @@ export const APPLICATION_SUITES = [
   "crew-model-labels.spec.ts",
   "custom-api.spec.ts",
   "custom-context-compaction.spec.ts",
+  "custom-link.spec.ts",
   "custom-usage.spec.ts",
   "device-custom-api.spec.ts",
   "device-setup.spec.ts",

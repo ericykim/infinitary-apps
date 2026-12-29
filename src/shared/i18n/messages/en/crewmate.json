@@ -99,6 +99,8 @@
   "crewmateMoveLeftCopyFirst": "the working copy it left on {computer} could not be removed first: {error}",
   "crewmateMoveLeftCopyStays": "the working copy it left on {computer} is not removed yet: {error}",
   "crewmateMoveLeftCopyStaysHere": "the working copy it left on this computer is not removed yet: {error}",
+  "crewmateMoveLinkedHere": "On {computer} it runs on this computer's {connection} ({provider}) as {model}, instead of {remoteConnection} ({remoteProvider}) as {remoteModel}; {computer}'s own key pays.",
+  "crewmateMoveLinkedThere": "On {computer} it runs on its own {connection} ({provider}) as {model}, instead of this computer's {homeConnection} ({homeProvider}) as {homeModel}; {computer}'s own key pays.",
   "crewmateMoveMergeSettles": "its merge is settled",
   "crewmateMoveMissingPrograms": "{computer} does not have {programs}, which this task needs.",
   "crewmateMoveMissingProgramsHere": "this computer does not have {programs}, which this task needs.",

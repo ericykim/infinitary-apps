@@ -99,6 +99,8 @@
   "crewmateMoveLeftCopyFirst": "die Arbeitskopie, die sie auf {computer} zurückließ, ließ sich nicht vorher entfernen: {error}",
   "crewmateMoveLeftCopyStays": "die Arbeitskopie, die sie auf {computer} zurückließ, ist noch nicht entfernt: {error}",
   "crewmateMoveLeftCopyStaysHere": "die Arbeitskopie, die sie auf diesem Computer zurückließ, ist noch nicht entfernt: {error}",
+  "crewmateMoveLinkedHere": "Auf {computer} läuft sie über die Verbindung dieses Computers {connection} ({provider}) als {model} statt über {remoteConnection} ({remoteProvider}) als {remoteModel}; der eigene Schlüssel von {computer} bezahlt.",
+  "crewmateMoveLinkedThere": "Auf {computer} läuft sie über die eigene Verbindung {connection} ({provider}) als {model} statt über die Verbindung dieses Computers {homeConnection} ({homeProvider}) als {homeModel}; der eigene Schlüssel von {computer} bezahlt.",
   "crewmateMoveMergeSettles": "ihre Zusammenführung abgeschlossen ist",
   "crewmateMoveMissingPrograms": "Auf {computer} fehlt, was diese Aufgabe braucht: {programs}.",
   "crewmateMoveMissingProgramsHere": "Auf diesem Computer fehlt, was diese Aufgabe braucht: {programs}.",
