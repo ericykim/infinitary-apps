@@ -297,6 +297,7 @@ export class KeptMerge {
         head: authorization.approvedHead,
       })?.refused === "leave-merges"
     ) {
+      // i18n-exempt: approval-end note served to the first mate and crewmates
       this.approvals.endAuthorization(
         taskId,
         "revoked",

@@ -27,6 +27,7 @@ import { EMIT_CARD_TOOL } from "../pi/cardTool";
 import { bindTool } from "../session/tools";
 import { seedProject } from "../workspace/seedProject";
 import type { CrewmateSpec } from "./crewSession";
+import { leavesMergesForTask } from "./leaveMergesProject";
 import type { MergeCardWalk } from "./mergeCardSteps";
 import { leaveMergesStatusLine } from "./settleWords";
 
@@ -377,7 +378,7 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
       prUrl: "https://github.com/octo/other/pull/7",
     });
     at.repos.configure("other", { leaveMerges: true });
-    expect(at.supervisor.leavesMergesTask(at.taskId)).toBe(true);
+    expect(leavesMergesForTask(at.supervisor, at.taskId)).toBe(true);
     const record = at.tasks.get(at.taskId) as NonNullable<ReturnType<typeof at.tasks.get>>;
     expect(at.supervisor.settling.settle.mergeRefusal(record, "merge-pr", "captain")).toMatchObject(
       { refused: "leave-merges", ways: [] },
@@ -396,7 +397,7 @@ describe("a project that leaves merges to the person (issue 2666)", () => {
 
     at.repos.configure("other", { leaveMerges: false });
     at.repos.configure("meter", { leaveMerges: true });
-    expect(at.supervisor.leavesMergesTask(at.taskId)).toBe(false);
+    expect(leavesMergesForTask(at.supervisor, at.taskId)).toBe(false);
     expect(
       at.supervisor.settling.settle.mergeRefusal(record, "merge-pr", "captain"),
     ).toBeUndefined();
