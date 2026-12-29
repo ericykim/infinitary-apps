@@ -226,7 +226,7 @@ export const signInChannels = {
     response: customLinkViewSchema,
   },
   // Saves a link between this computer's connection and one on a work
-  // computer, and sends its inverse there; a refusal is words a person reads.
+  // computer in this computer's settings; a refusal is words a person reads.
   "inf:accounts:custom-link:save": {
     effect: "change",
     surface: "core",
@@ -234,7 +234,7 @@ export const signInChannels = {
     request: z.tuple([customLinkSchema]),
     response: customLinkSaveResultSchema,
   },
-  // Removes the link covering one connection and its inverse on that computer.
+  // Removes this computer's stored link covering one connection.
   "inf:accounts:custom-link:remove": {
     effect: "change",
     surface: "core",

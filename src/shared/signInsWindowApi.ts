@@ -83,9 +83,9 @@ export type SignInsApi = {
       link: {
         /** One work computer's connection's link, or the home connections it may link to. */
         view: (deviceId: string, remoteProviderId: string) => Promise<CustomLinkView>;
-        /** Saves a link and sends its inverse to the work computer; a refusal is words a person reads. */
+        /** Saves a link in this computer's settings; a refusal is words a person reads. */
         save: (link: CustomLink) => Promise<CustomLinkSaveResult>;
-        /** Removes the link covering one connection and its inverse on that computer. */
+        /** Removes this computer's stored link covering one connection. */
         remove: (deviceId: string, remoteProviderId: string) => Promise<{ ok: true }>;
       };
     };

@@ -125,8 +125,9 @@ export class CustomLinks {
 
   /**
    * Work connections that follow one of this computer's connections by its
-   * account id, still match its address and protocol, and have no stored
-   * link. They count as linked with matching same-id models.
+   * account id, still match its address and protocol, and have no stored or
+   * implicit link already covering that home connection on their computer.
+   * They count as linked with matching same-id models.
    */
   private implicitLinks(stored: readonly CustomLink[]): CustomLink[] {
     const homes = this.options.home();
@@ -135,17 +136,15 @@ export class CustomLinks {
       if (!this.options.devices.known(deviceId)) continue;
       const said = this.options.devices.said(deviceId);
       if (!said?.custom) continue;
+      const taken = [...stored, ...out].filter((link) => link.deviceId === deviceId);
+      const linkedHomes = new Set(taken.map((link) => link.homeProviderId));
+      const linkedRemotes = new Set(taken.map((link) => link.remoteProviderId));
       for (const remote of this.remotes(deviceId)) {
         const followed = remote.view.home?.name;
         if (!followed) continue;
         const home = homes.find((entry) => entry.accountId === followed);
         if (!home || !this.matches(home.view, remote.view)) continue;
-        if (
-          stored.some(
-            (link) => link.deviceId === deviceId && link.remoteProviderId === remote.providerId,
-          )
-        )
-          continue;
+        if (linkedRemotes.has(remote.providerId) || linkedHomes.has(home.providerId)) continue;
         const remoteModels = new Set(remote.view.models.map((model) => model.id));
         out.push({
           deviceId,
@@ -155,6 +154,8 @@ export class CustomLinks {
             .filter((model) => remoteModels.has(model.id))
             .map((model) => ({ homeModelId: model.id, remoteModelId: model.id })),
         });
+        linkedRemotes.add(remote.providerId);
+        linkedHomes.add(home.providerId);
       }
     }
     return out;

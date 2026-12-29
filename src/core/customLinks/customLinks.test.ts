@@ -1,4 +1,4 @@
-// Maintainer review of PR #3487: links live only on the home computer, one per connection and work computer, keep while both connections match, count Use-followed connections, and hold up to 100 pairs.
+// Links live only on the home computer: one per connection and work computer, kept while both connections match, counting Use-followed connections and holding up to 100 pairs.
 import { type CustomApiView, customApiViewSchema } from "@shared/customApi";
 import { type CustomLink, customLinkSchema } from "@shared/customLink";
 import type { ComputerSignIns } from "@shared/signIns";
@@ -531,6 +531,101 @@ describe("links between a work computer's custom connections and the home's", ()
     expect(shown.candidates).toEqual([]);
     expect(configured.service.view(MINI, MINI_SECOND).link).toBeNull();
     expect(configured.service.view(MINI, MINI_SECOND).candidates).toEqual([]);
+  });
+
+  it("keeps one link per home connection on a work computer when a stored link and a Use-followed connection meet", async () => {
+    const configured = world();
+    const home = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
+      { id: DEEPSEEK_FLASH },
+      { id: GLM_FLASH },
+    ]);
+    const remote = view("Mini Fireworks", [{ id: DEEPSEEK_FLASH }, { id: DEEPSEEK_1017 }], {
+      accountId: "acct_mini_fw",
+    });
+    const followed = view("Followed Fireworks", [{ id: DEEPSEEK_FLASH }, { id: GLM_FLASH }], {
+      accountId: "acct_followed",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    const miniAccount = remoteAccount("acct_mini_fw", MINI_FIREWORKS, "Mini Fireworks");
+    const followedAccount = remoteAccount("acct_followed", MINI_SECOND, "Followed Fireworks");
+    configured.setHome([home]);
+    configured.setSaid(MINI, report([remote], [miniAccount]));
+    configured.addDevice(MINI, "Mac mini");
+    expect(
+      await configured.service.save({
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }],
+      }),
+    ).toEqual({ ok: true });
+    configured.setSaid(MINI, report([remote, followed], [miniAccount, followedAccount]));
+    expect(configured.service.links()).toEqual([
+      {
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }],
+      },
+    ]);
+    const shown = configured.service.view(MINI, MINI_SECOND);
+    expect(shown.link).toBeNull();
+    expect(shown.alreadyLinked).toBe(true);
+    expect(
+      await configured.service.save({
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }],
+      }),
+    ).toEqual({ ok: true });
+    expect(configured.service.links()).toEqual([
+      {
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: GLM_FLASH, remoteModelId: DEEPSEEK_1017 }],
+      },
+    ]);
+  });
+
+  it("counts only one Use-followed connection per home connection on a work computer", () => {
+    const configured = world();
+    const home = connection(HOME_FIREWORKS, "acct_home_fw", "Team Fireworks", [
+      { id: DEEPSEEK_FLASH },
+      { id: GLM_FLASH },
+    ]);
+    const first = view("First Follow", [{ id: DEEPSEEK_FLASH }], {
+      accountId: "acct_first",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    const second = view("Second Follow", [{ id: GLM_FLASH }], {
+      accountId: "acct_second",
+      home: { name: "acct_home_fw", state: "current" },
+    });
+    configured.setHome([home]);
+    configured.setSaid(
+      MINI,
+      report(
+        [first, second],
+        [
+          remoteAccount("acct_first", MINI_FIREWORKS, "First Follow"),
+          remoteAccount("acct_second", MINI_SECOND, "Second Follow"),
+        ],
+      ),
+    );
+    configured.addDevice(MINI, "Mac mini");
+    expect(configured.service.links()).toEqual([
+      {
+        deviceId: MINI,
+        remoteProviderId: MINI_FIREWORKS,
+        homeProviderId: HOME_FIREWORKS,
+        models: [{ homeModelId: DEEPSEEK_FLASH, remoteModelId: DEEPSEEK_FLASH }],
+      },
+    ]);
+    expect(configured.service.view(MINI, MINI_FIREWORKS).link).not.toBeNull();
+    expect(configured.service.view(MINI, MINI_SECOND).link).toBeNull();
+    expect(configured.service.view(MINI, MINI_SECOND).alreadyLinked).toBe(true);
   });
 
   it("refuses a stored link over a connection that already follows a home connection", async () => {
