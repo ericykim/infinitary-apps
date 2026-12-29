@@ -20,8 +20,8 @@ import {
 } from "@shared/cardQuestions";
 import { ANYTHING_ELSE_ANSWER, type CardAnswer } from "@shared/cards";
 import { hasHook } from "@shared/codeNames";
-import { asksSecondRead } from "@shared/reviewAdvice";
 import { LEAVE_MERGES_REFUSAL } from "@shared/repos";
+import { asksSecondRead } from "@shared/reviewAdvice";
 import type { Rigor } from "@shared/rigor";
 import { tradeoffProblem } from "@shared/tradeoffChart";
 import { ElementType, parseDocument } from "htmlparser2";

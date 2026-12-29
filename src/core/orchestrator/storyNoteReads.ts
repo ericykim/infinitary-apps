@@ -92,7 +92,6 @@ export class StoryNoteReads {
     if (!card.taskId || !isStoryNote(card)) return false;
     const record = this.host.options.tasks.get(card.taskId);
     if (!record || TaskService.isClosed(record)) return false;
-    const repo = record.repoId ? this.host.options.repos.get(record.repoId) : undefined;
     const targetId = mergeTargetRepoId(record);
     const targetRepo = targetId ? this.host.options.repos.get(targetId) : undefined;
     // A project that leaves merges to the person holds no story note for a
@@ -107,7 +106,7 @@ export class StoryNoteReads {
       return false;
     const approvals = standingApprovals(record.delivery);
     for (const ended of endedByNewWork(record.delivery?.mergeAuthorization))
-      if (this.host.mayApproveAgain(record, ended)) approvals.push(ended);    // Removing the merge button makes a new offer in the same card lifecycle. The approval still belongs to that card, including on a quick task with no published story.
+      if (this.host.mayApproveAgain(record, ended)) approvals.push(ended); // Removing the merge button makes a new offer in the same card lifecycle. The approval still belongs to that card, including on a quick task with no published story.
     const directed =
       record.pendingSettle?.direction?.cardId === card.id ||
       approvals.some(

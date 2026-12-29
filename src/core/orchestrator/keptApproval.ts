@@ -36,8 +36,8 @@ import {
   taskPull,
 } from "./mergeAuthorization";
 import { approvalOwner } from "./mergeIssuerWords";
-import { retryAfter } from "./mergeWaits";
 import { mergeTargetRepoId } from "./mergeTarget";
+import { retryAfter } from "./mergeWaits";
 import { publicationRepo } from "./publicationRepo";
 import { carryReplaced } from "./replacedApprovals";
 import { readingBasesOf } from "./reviewCarry";
