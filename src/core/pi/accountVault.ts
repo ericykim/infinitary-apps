@@ -67,6 +67,7 @@ import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
 import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
+import { linkConnectionsFor } from "./customLinkConnections";
 import {
   holdUnderBudget,
   newCutOff,
@@ -442,6 +443,7 @@ export class AccountVault {
       .filter((account) => isCustomApiProvider(account.providerId))
       .map((account) => this.pi.custom.view(account.id, account.label, account.enabled));
   }
+  customLinkConnections = () => linkConnectionsFor(this.customViews(), this.list());
   /** Each saved custom connection's credential settings as `customViews` gives them, building no view. */
   customCredentialFacts() {
     return this.list()
