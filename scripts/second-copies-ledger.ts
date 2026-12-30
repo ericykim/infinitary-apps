@@ -560,13 +560,6 @@ export const LEDGER: Ledger = {
           ),
         ],
         "src/core/routing/router.ts": [merges("accounts-shape", 2)],
-        "src/core/services.ts": [
-          stands(
-            "owns",
-            "the home's own custom connections and models are the home's own rows, read by the link rule; a work computer reports its own in ComputerSignIns",
-            1,
-          ),
-        ],
       },
     },
     copies: {
