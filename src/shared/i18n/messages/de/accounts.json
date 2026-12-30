@@ -455,7 +455,7 @@
   "accountsSignInNoAnswer": "{name} hat nicht innerhalb einer Minute geantwortet, daher hat die Anmeldung nie begonnen. Versuch es noch einmal.",
   "accountsStopCommand": "Befehl stoppen",
   "accountsUseSavedResetsSignInFirst": "Codex ist noch nicht bei {account} angemeldet, daher bleibt „Gespeicherte Resets selbst einlösen“ aus. Schalte es in den Einstellungen bei der Zeile des Kontos ein, um Codex anzumelden.",
-  "accountsCustomLinkAlreadyLinked": "Eine dieser Verbindungen ist bereits mit einer anderen Verbindung verknüpft. Löse zuerst diese Verknüpfung.",
+  "accountsCustomLinkAlreadyLinked": "Eine dieser Verbindungen ist bereits mit einer anderen Verbindung verknüpft.",
   "accountsCustomLinkButton": "Mit der Verbindung dieses Computers verknüpfen",
   "accountsCustomLinkCancel": "Abbrechen",
   "accountsCustomLinkFailed": "Diese Verbindung konnte nicht verknüpft werden.",

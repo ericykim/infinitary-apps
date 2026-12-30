@@ -1,7 +1,6 @@
 import type { OwnAccounts } from "../accounts/ownAccounts";
 import { providerViewsOf } from "../accounts/providerViews";
 import type { ClaudeAuthBackend } from "../claude/claudeAuth";
-import type { CustomLinks } from "../customLinks/customLinks";
 import type { HomeDevices } from "../devices/homeDevices";
 import type { CoreEventSink } from "../events";
 import type { FileReach } from "../files/fileReach";
@@ -48,7 +47,6 @@ export function startHomeComputerPort({
   saidPolicies,
   ownFiles,
   newModels,
-  customLinks,
 }: {
   own: Pick<OwnAccounts, "vault" | "served" | "antigravity" | "allowance" | "checkAccount">;
   auth: PiAuthService;
@@ -72,8 +70,6 @@ export function startHomeComputerPort({
   ownFiles: () => FileReach;
   /** The models the home's board marks new for a provider, once the news took every list in. */
   newModels: NonNullable<DeviceComputerOptions["newModels"]>;
-  /** Links between this computer's custom connections and a work computer's own; absent, none read. */
-  customLinks?: Pick<CustomLinks, "reconcileHome">;
 }) {
   const { vault, served, antigravity } = own;
   const { quota } = homeQuota;
@@ -97,7 +93,6 @@ export function startHomeComputerPort({
         firstmate,
         sessions: supervisor.sessions,
         emit,
-        ...(customLinks ? { customLinks } : {}),
       },
       checkModels: own.checkAccount,
       firstRun,

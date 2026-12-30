@@ -752,6 +752,7 @@ stored in this computer's settings under `custom-links` (`SettingsStore.getCusto
 No work computer stores or reports a link copy, and no sign-in order sends one.
 A work computer's connections come from its sign-ins report (`ComputerSignIns.custom` and its accounts); an older work computer needs no update to be linked.
 The IPC channels `inf:accounts:custom-link:view`, `:save` and `:remove` (`src/shared/channels/signIns.ts`) read, save and remove links.
+When the first mate moves to another computer, its settings go along but its sign-ins stay behind, so no link matches there; links have to be made again after that move.
 
 A candidate home connection must match the work connection's canonical base address (`normalizeCustomApiBase`) and protocol; a different address or protocol is never listed or saved.
 Each link pairs models one-to-one: a model pairs with at most one model on the other connection, and an unpaired model stays out of the link.
@@ -768,11 +769,12 @@ A work connection that follows a home connection by its account id (`CustomApiVi
 paired with the same model ids present on both connections.
 It is not offered for pairing and has no stored link to remove; if it no longer follows or matches, it stops counting as linked.
 
-`CustomLinks.links()` prunes a stored link when its home connection is missing, its work connection is gone, its computer is unpaired, or their canonical address or protocol differ.
+`CustomLinks.links()` returns only stored links whose computer is paired and whose home and work connections exist and match now; a stored link that does not match now, or whose home or work connection list could not be read, is left out of `links()` but kept.
+A stored link is deleted only when its computer is no longer paired, when it is unlinked, or when a save replaces a stored link of either connection on that computer; a save keeps every other stored link on that computer.
+Provider ids are random, so a kept link cannot match another connection, and the link counts again if both connections exist and match later.
 A computer that has not reported since the home started keeps its link until it reports or is unpaired.
-Editing a home connection to a new address or protocol saves a second connection and leaves the original connection and its link in place while both old connections still exist and match;
-`CustomLinks.reconcileHome` only prunes dead links.
-Removing or disconnecting either connection drops the link when links are next read.
+Editing a home connection to a new address or protocol saves a second connection and leaves the original connection and its link in place while both old connections still exist and match.
+Removing or disconnecting either connection leaves the link out of `links()` while it is gone.
 
 ## Lifecycle
 

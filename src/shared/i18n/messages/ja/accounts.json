@@ -447,7 +447,7 @@
   "accountsSignInNoAnswer": "{name} が 1 分以内に応答しなかったため、サインインは始まりませんでした。もう一度お試しください。",
   "accountsStopCommand": "コマンドを停止",
   "accountsUseSavedResetsSignInFirst": "Codex はまだ {account} にサインインしていないため、「保存済みのリセットを自動で使う」はオフのままです。設定でこのアカウントの行からオンにすると、Codex がサインインします。",
-  "accountsCustomLinkAlreadyLinked": "このうち一方の接続はすでに別の接続とリンクされています。先にリンクを解除してください。",
+  "accountsCustomLinkAlreadyLinked": "このうち一方の接続はすでに別の接続とリンクされています。",
   "accountsCustomLinkButton": "このコンピューターの接続とリンク",
   "accountsCustomLinkCancel": "キャンセル",
   "accountsCustomLinkFailed": "この接続をリンクできませんでした。",

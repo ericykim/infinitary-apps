@@ -25,7 +25,7 @@ export type CustomConnection = {
  */
 export type CustomLinkDevices = {
   ids: () => string[];
-  said: (deviceId: string) => ComputerSignIns | null;
+  said: (deviceId: string) => Omit<ComputerSignIns, "served"> | null;
   nameOf: (deviceId: string) => string;
   /** Whether the computer is still paired; true while the list of them cannot be read. */
   known: (deviceId: string) => boolean;
@@ -52,17 +52,21 @@ export type CustomLinksOptions = {
  * connection by its account id and matches its address and protocol counts
  * as linked with the same model ids, without a stored pair.
  *
- * A link is removed when its computer is no longer paired, either connection
- * is gone, or their canonical addresses or protocols differ. An edit that
- * saves a new connection leaves the old connection and its link in place
- * while both old connections still exist and match.
+ * A link counts only while its computer is paired and both connections
+ * exist and match; a stored link that does not match now is left out of
+ * `links()` but kept, because a connection list that could not be read looks
+ * empty. A stored link is deleted when its computer is no longer paired, when
+ * it is removed, or when a save replaces a stored link of either connection
+ * on that computer. An edit that saves a new connection leaves the old
+ * connection and its link in place while both old connections still exist
+ * and match.
  */
 export class CustomLinks {
   constructor(private readonly options: CustomLinksOptions) {}
 
-  /** The links as they stand, pruning each dead stored one; followed connections count too. */
+  /** The links as they stand; followed connections count too. */
   links(): CustomLink[] {
-    const stored = this.storedLive();
+    const stored = this.liveStored(this.pairedStored());
     const explicit = new Set(stored.map(remoteKey));
     return [
       ...stored,
@@ -70,16 +74,21 @@ export class CustomLinks {
     ];
   }
 
-  private storedLive(): CustomLink[] {
+  /** Stored links whose computer is still paired; unpaired computers lose theirs. */
+  private pairedStored(): CustomLink[] {
     const stored = this.options.getLinks();
-    const live = stored.filter((link) => this.live(link));
-    if (live.length !== stored.length) this.options.setLinks(live);
-    return live;
+    const paired = stored.filter((link) => this.options.devices.known(link.deviceId));
+    if (paired.length !== stored.length) this.options.setLinks(paired);
+    return paired;
+  }
+
+  private liveStored(stored: readonly CustomLink[]): CustomLink[] {
+    return stored.filter((link) => this.live(link));
   }
 
   private live(link: CustomLink): boolean {
     const home = this.options.home().find((entry) => entry.providerId === link.homeProviderId);
-    if (!home || !this.options.devices.known(link.deviceId)) return false;
+    if (!home) return false;
     // A computer that has not listed its connections since this start says nothing about them.
     if (!this.options.devices.said(link.deviceId)?.custom) return true;
     const remote = this.remote(link.deviceId, link.remoteProviderId);
@@ -250,8 +259,9 @@ export class CustomLinks {
         ok: false,
         text: worded(said("accountsCustomLinkMismatch", { home: home.view.label })),
       };
-    const stored = this.storedLive();
-    const live = [...stored, ...this.implicitLinks(stored)];
+    const stored = this.pairedStored();
+    const liveStored = this.liveStored(stored);
+    const live = [...liveStored, ...this.implicitLinks(liveStored)];
     const updating = (link: CustomLink) =>
       link.deviceId === input.deviceId &&
       link.remoteProviderId === input.remoteProviderId &&
@@ -309,7 +319,11 @@ export class CustomLinks {
     this.options.setLinks([
       ...stored.filter(
         (entry) =>
-          !(entry.deviceId === link.deviceId && entry.remoteProviderId === link.remoteProviderId),
+          !(
+            entry.deviceId === link.deviceId &&
+            (entry.homeProviderId === link.homeProviderId ||
+              entry.remoteProviderId === link.remoteProviderId)
+          ),
       ),
       link,
     ]);
@@ -325,11 +339,6 @@ export class CustomLinks {
       ),
     );
     return { ok: true };
-  }
-
-  /** Prunes links whose home connection went, changed address or protocol, or no longer matches. */
-  reconcileHome(): void {
-    this.links();
   }
 }
 

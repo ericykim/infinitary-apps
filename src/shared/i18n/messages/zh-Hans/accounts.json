@@ -447,7 +447,7 @@
   "accountsSignInNoAnswer": "{name} 在一分钟内没有响应，因此登录没有开始。请再试一次。",
   "accountsStopCommand": "停止命令",
   "accountsUseSavedResetsSignInFirst": "Codex 尚未登录 {account}，因此“自动使用已保存的重置”保持关闭。请在设置中该账户那一行打开它，让 Codex 登录。",
-  "accountsCustomLinkAlreadyLinked": "这些连接中有一个已经与另一个连接关联。请先取消那个关联。",
+  "accountsCustomLinkAlreadyLinked": "这些连接中有一个已经与另一个连接关联。",
   "accountsCustomLinkButton": "与这台电脑的连接关联",
   "accountsCustomLinkCancel": "取消",
   "accountsCustomLinkFailed": "无法关联此连接。",

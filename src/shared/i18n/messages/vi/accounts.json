@@ -447,7 +447,7 @@
   "accountsSignInNoAnswer": "{name} không phản hồi trong một phút, nên việc đăng nhập chưa bắt đầu. Hãy thử lại.",
   "accountsStopCommand": "Dừng lệnh",
   "accountsUseSavedResetsSignInFirst": "Codex chưa đăng nhập vào {account}, nên Tự động dùng lượt đặt lại đã lưu vẫn tắt. Hãy bật tùy chọn này trên dòng của tài khoản trong Cài đặt để đăng nhập Codex.",
-  "accountsCustomLinkAlreadyLinked": "Một trong hai kết nối này đã được liên kết với một kết nối khác. Hãy gỡ liên kết đó trước.",
+  "accountsCustomLinkAlreadyLinked": "Một trong hai kết nối này đã được liên kết với một kết nối khác.",
   "accountsCustomLinkButton": "Liên kết với kết nối của máy tính này",
   "accountsCustomLinkCancel": "Hủy",
   "accountsCustomLinkFailed": "Không thể liên kết kết nối này.",

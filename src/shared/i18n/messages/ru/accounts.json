@@ -471,7 +471,7 @@
   "accountsSignInNoAnswer": "{name} не ответил за минуту, поэтому вход так и не начался. Попробуйте снова.",
   "accountsStopCommand": "Остановить команду",
   "accountsUseSavedResetsSignInFirst": "Codex ещё не вошёл в аккаунт {account}, поэтому «Использовать сохранённые сбросы автоматически» остаётся выключенным. Включите эту настройку в строке аккаунта в Настройках, чтобы войти в Codex.",
-  "accountsCustomLinkAlreadyLinked": "Одно из этих подключений уже связано с другим подключением. Сначала разорвите ту связь.",
+  "accountsCustomLinkAlreadyLinked": "Одно из этих подключений уже связано с другим подключением.",
   "accountsCustomLinkButton": "Связать с подключением на этом компьютере",
   "accountsCustomLinkCancel": "Отменить",
   "accountsCustomLinkFailed": "Не удалось связать это подключение.",

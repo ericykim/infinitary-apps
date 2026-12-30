@@ -463,7 +463,7 @@
   "accountsSignInNoAnswer": "{name} n’a pas répondu en moins d’une minute, sa connexion n’a donc jamais commencé. Réessayez.",
   "accountsStopCommand": "Arrêter la commande",
   "accountsUseSavedResetsSignInFirst": "Codex n’est pas encore connecté à {account}, donc « Utiliser les réinitialisations enregistrées d’office » reste désactivé. Activez-le sur la ligne du compte dans les réglages pour connecter Codex.",
-  "accountsCustomLinkAlreadyLinked": "L’une de ces connexions est déjà liée à une autre connexion. Déliez-la d’abord.",
+  "accountsCustomLinkAlreadyLinked": "L’une de ces connexions est déjà liée à une autre connexion.",
   "accountsCustomLinkButton": "Lier à la connexion de cet ordinateur",
   "accountsCustomLinkCancel": "Annuler",
   "accountsCustomLinkFailed": "Impossible de lier cette connexion.",

@@ -471,7 +471,7 @@
   "accountsSignInNoAnswer": "Dostawca {name} nie odpowiedział w ciągu minuty, więc jego logowanie w ogóle się nie rozpoczęło. Spróbuj ponownie.",
   "accountsStopCommand": "Zatrzymaj polecenie",
   "accountsUseSavedResetsSignInFirst": "Codex nie jest jeszcze zalogowany na konto {account}, więc przełącznik „Samodzielnie używaj zapisanych resetów” pozostaje wyłączony. Włącz go w wierszu konta w Ustawieniach, aby zalogować Codex.",
-  "accountsCustomLinkAlreadyLinked": "Jedno z tych połączeń jest już powiązane z innym połączeniem. Najpierw usuń tamto powiązanie.",
+  "accountsCustomLinkAlreadyLinked": "Jedno z tych połączeń jest już powiązane z innym połączeniem.",
   "accountsCustomLinkButton": "Powiąż z połączeniem na tym komputerze",
   "accountsCustomLinkCancel": "Anuluj",
   "accountsCustomLinkFailed": "Nie udało się powiązać tego połączenia.",

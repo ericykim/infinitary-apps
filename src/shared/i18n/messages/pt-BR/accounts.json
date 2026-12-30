@@ -463,7 +463,7 @@
   "accountsSignInNoAnswer": "{name} não respondeu em um minuto, então o login nem começou. Tente de novo.",
   "accountsStopCommand": "Parar o comando",
   "accountsUseSavedResetsSignInFirst": "O Codex ainda não fez login em {account}, então “Usar redefinições salvas por conta própria” continua desligado. Ligue na linha da conta nas configurações para fazer login no Codex.",
-  "accountsCustomLinkAlreadyLinked": "Uma destas conexões já está vinculada a outra conexão. Desvincule-a primeiro.",
+  "accountsCustomLinkAlreadyLinked": "Uma destas conexões já está vinculada a outra conexão.",
   "accountsCustomLinkButton": "Vincular à conexão deste computador",
   "accountsCustomLinkCancel": "Cancelar",
   "accountsCustomLinkFailed": "Não foi possível vincular esta conexão.",

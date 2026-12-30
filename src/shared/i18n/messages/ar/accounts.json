@@ -487,7 +487,7 @@
   "accountsSignInNoAnswer": "لم يستجب {name} خلال دقيقة، لذا لم يبدأ تسجيل الدخول. حاول مرة أخرى.",
   "accountsStopCommand": "إيقاف الأمر",
   "accountsUseSavedResetsSignInFirst": "لم يسجّل Codex الدخول إلى {account} بعد، لذا يبقى «استخدام إعادات التعيين المحفوظة تلقائيًا» متوقفًا. شغّله من صف الحساب في الإعدادات ليسجّل Codex الدخول.",
-  "accountsCustomLinkAlreadyLinked": "أحد هذين الاتصالين مرتبط بالفعل باتصال آخر. ألغِ ربطه أولًا.",
+  "accountsCustomLinkAlreadyLinked": "أحد هذين الاتصالين مرتبط بالفعل باتصال آخر.",
   "accountsCustomLinkButton": "ربط باتصال هذا الحاسوب",
   "accountsCustomLinkCancel": "إلغاء",
   "accountsCustomLinkFailed": "تعذّر ربط هذا الاتصال.",

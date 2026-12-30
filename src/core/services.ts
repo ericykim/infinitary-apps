@@ -585,10 +585,9 @@ async function buildServices(
         });
     },
     devices: {
-      ids: () => deviceSignIns.view().map((computer) => computer.deviceId),
-      said: (deviceId) => deviceSignIns.lastSaid(deviceId),
-      nameOf: (deviceId) =>
-        deviceSignIns.view().find((device) => device.deviceId === deviceId)?.name ?? deviceId,
+      ids: () => deviceSignIns.deviceIds(),
+      said: (deviceId) => deviceSignIns.lastSaidAccounts(deviceId),
+      nameOf: (deviceId) => deviceById(deviceId)?.name ?? deviceId,
       known: (deviceId) => !devices.readable() || devices.holds(deviceId),
     },
   });
@@ -1492,7 +1491,6 @@ async function buildServices(
     saidPolicies,
     newModels: boardNewModels,
     ownFiles: () => files.own,
-    customLinks,
   });
   bindHomeFolders({ computerPort, files, repos, projectSetups, homeName });
   if (!options.paused) ticker.start();

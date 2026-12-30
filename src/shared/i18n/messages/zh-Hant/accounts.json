@@ -447,7 +447,7 @@
   "accountsSignInNoAnswer": "{name} 在一分鐘內沒有回應，因此登入沒有開始。請再試一次。",
   "accountsStopCommand": "停止指令",
   "accountsUseSavedResetsSignInFirst": "Codex 尚未登入 {account}，因此「自動使用已儲存的重設」保持關閉。請在設定中該帳號那一列開啟它，讓 Codex 登入。",
-  "accountsCustomLinkAlreadyLinked": "這些連線中有一個已經與另一個連線關聯。請先取消那個關聯。",
+  "accountsCustomLinkAlreadyLinked": "這些連線中有一個已經與另一個連線關聯。",
   "accountsCustomLinkButton": "與這台電腦的連線關聯",
   "accountsCustomLinkCancel": "取消",
   "accountsCustomLinkFailed": "無法關聯這個連線。",

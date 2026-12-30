@@ -447,7 +447,7 @@
   "accountsSignInNoAnswer": "{name}이(가) 1분 안에 응답하지 않아 로그인이 시작되지 않았어요. 다시 시도해 주세요.",
   "accountsStopCommand": "명령 중단",
   "accountsUseSavedResetsSignInFirst": "Codex가 아직 {account}에 로그인하지 않아 ‘저장된 재설정 자동 사용’은 꺼져 있어요. 설정에서 계정 행에서 켜면 Codex에 로그인해요.",
-  "accountsCustomLinkAlreadyLinked": "이 연결 중 하나는 이미 다른 연결과 링크되어 있어요. 먼저 링크를 해제하세요.",
+  "accountsCustomLinkAlreadyLinked": "이 연결 중 하나는 이미 다른 연결과 링크되어 있어요.",
   "accountsCustomLinkButton": "이 컴퓨터의 연결과 링크",
   "accountsCustomLinkCancel": "취소",
   "accountsCustomLinkFailed": "이 연결을 링크하지 못했어요.",

@@ -1667,6 +1667,7 @@ declare module "@infinitary/contracts" {
     | "crew-slots-reset"
     | "crew-speed"
     | "custom-connection-file"
+    | "custom-link"
     | "decision-model"
     | "decision-use-off"
     | "device-fix-work"

@@ -463,7 +463,7 @@
   "accountsSignInNoAnswer": "{name} no respondió en un minuto, así que su inicio de sesión no llegó a empezar. Vuelve a intentarlo.",
   "accountsStopCommand": "Detener el comando",
   "accountsUseSavedResetsSignInFirst": "Codex todavía no inició sesión en {account}, así que «Usar restablecimientos guardados por sí solo» sigue desactivado. Actívalo en la fila de la cuenta en Ajustes para iniciar sesión en Codex.",
-  "accountsCustomLinkAlreadyLinked": "Una de estas conexiones ya está vinculada con otra conexión. Desvincúlala primero.",
+  "accountsCustomLinkAlreadyLinked": "Una de estas conexiones ya está vinculada con otra conexión.",
   "accountsCustomLinkButton": "Vincular con la conexión de esta computadora",
   "accountsCustomLinkCancel": "Cancelar",
   "accountsCustomLinkFailed": "No se pudo vincular esta conexión.",

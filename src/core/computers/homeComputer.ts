@@ -55,8 +55,6 @@ export type HomeUpkeep = {
     accountHasActiveTurns: (accountId: string) => boolean;
   };
   emit: (channel: "inf:models:changed", payload: { ok: true }) => void;
-  /** Prunes links whose home connection went or changed address or protocol (`docs/custom-api.md`, "Linked connections"); absent, none kept. */
-  customLinks?: { reconcileHome: () => void };
 };
 
 export type HomeForges = {
@@ -277,9 +275,6 @@ async function saveCustomHere(
   void options.firstRun().reconcile();
   const view = vault.customViews().find((entry) => entry.accountId === record.id);
   if (!view) throw new Error("This connection could not be saved.");
-  // A changed address or protocol saves a new connection; links() keeps the
-  // old connection's link while that connection and its match still exist.
-  upkeep.customLinks?.reconcileHome();
   modelsChanged(upkeep);
   return view;
 }
@@ -355,7 +350,6 @@ async function removeHere(options: HomeComputerOptions, accountId: string): Prom
       pins: routing.pins.filter((pin) => pin.provider !== removed.providerId),
     });
   }
-  if (custom) upkeep.customLinks?.reconcileHome();
   modelsChanged(upkeep);
   // A removed flagship un-pins; the agent re-derives at the next idle
   // boundary and announces the move.

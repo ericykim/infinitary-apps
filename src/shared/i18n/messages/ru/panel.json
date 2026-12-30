@@ -28,6 +28,7 @@
   "panelChangeCrewSlotsReset": "Сбросить модели экипажа",
   "panelChangeCrewSpeed": "Скорость экипажа",
   "panelChangeCustomConnectionFile": "Файл подключений",
+  "panelChangeCustomLink": "Связанные подключения",
   "panelChangeDecisionModel": "Модель решений",
   "panelChangeDecisionUseOff": "Выключить одно из применений модели решений",
   "panelChangeDeviceFixWork": "Исправить компьютер, который выполняет работу",
