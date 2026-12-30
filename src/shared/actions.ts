@@ -892,9 +892,11 @@ const actionLines = {
   "custom-link": guidance(
     "intelligence",
     "hands",
-    "Link or unlink custom connections in Settings → Intelligence.",
+    // i18n-exempt: served to the first mate, a model, never shown
+    "Settings has no control for linking or unlinking custom connections yet.",
     ["inf:accounts:custom-link:save", "inf:accounts:custom-link:remove"],
-    "subscriptions",
+    undefined,
+    // i18n-exempt: activity trail line matching sibling custom-connection action
     "custom connection link changed",
   ),
   "decision-key": guidance(

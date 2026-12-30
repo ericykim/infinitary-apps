@@ -86,14 +86,7 @@ export function startHomeComputerPort({
           quota.restamp();
         },
       },
-      upkeep: {
-        served,
-        settings,
-        slots,
-        firstmate,
-        sessions: supervisor.sessions,
-        emit,
-      },
+      upkeep: { served, settings, slots, firstmate, sessions: supervisor.sessions, emit },
       checkModels: own.checkAccount,
       firstRun,
       now,

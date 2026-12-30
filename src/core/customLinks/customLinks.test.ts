@@ -795,7 +795,10 @@ describe("links between a work computer's custom connections and the home's", ()
     configured.setHome([configured.homeSecond, homeV2]);
     configured.setSaid(
       MINI,
-      report([configured.remoteFirst, miniAlt], accounts.filter((a) => a.providerId !== MINI_SECOND)),
+      report(
+        [configured.remoteFirst, miniAlt],
+        accounts.filter((a) => a.providerId !== MINI_SECOND),
+      ),
     );
     expect(configured.service.links()).toEqual([]);
     expect(configured.linksNow()).toHaveLength(2);

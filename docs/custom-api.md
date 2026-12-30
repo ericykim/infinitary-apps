@@ -769,8 +769,10 @@ A work connection that follows a home connection by its account id (`CustomApiVi
 paired with the same model ids present on both connections.
 It is not offered for pairing and has no stored link to remove; if it no longer follows or matches, it stops counting as linked.
 
-`CustomLinks.links()` returns only stored links whose computer is paired and whose home and work connections exist and match now; a stored link that does not match now, or whose home or work connection list could not be read, is left out of `links()` but kept.
-A stored link is deleted only when its computer is no longer paired, when it is unlinked, or when a save replaces a stored link of either connection on that computer; a save keeps every other stored link on that computer.
+`CustomLinks.links()` returns only stored links whose computer is paired and whose home and work connections exist and match now;
+a stored link that does not match now, or whose home or work connection list could not be read, is left out of `links()` but kept.
+A stored link is deleted only when its computer is no longer paired, when it is unlinked, or when a save replaces a stored link of either connection on that computer;
+a save keeps every other stored link on that computer.
 Provider ids are random, so a kept link cannot match another connection, and the link counts again if both connections exist and match later.
 A computer that has not reported since the home started keeps its link until it reports or is unpaired.
 Editing a home connection to a new address or protocol saves a second connection and leaves the original connection and its link in place while both old connections still exist and match.
