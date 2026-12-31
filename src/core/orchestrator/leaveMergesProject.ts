@@ -26,13 +26,12 @@ export interface LeaveMergesHost {
 
 /** Whether the project a task's merge happens in leaves merges to the person. */
 export function leavesMergesForTask(
-  host: { readonly options: Pick<CrewSupervisorOptions, "tasks"> },
+  host: Pick<LeaveMergesHost, "options">,
   taskId: string,
   reviewId?: string,
 ): boolean {
   const repoId = mergeTargetRepoId(host.options.tasks.get(taskId), reviewId);
-  const repo = repoId ? host.options.tasks.repoOf(repoId) : undefined;
-  return leavesMerges(repo ? { leaveMerges: repo.leaveMerges ?? false } : undefined);
+  return leavesMerges(repoId ? host.options.repos.get(repoId) : undefined);
 }
 
 /**

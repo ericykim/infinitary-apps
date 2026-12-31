@@ -33,7 +33,6 @@ import { revisionLinks } from "./cardNavigation";
 import type { CardServiceHost, CardStack } from "./cardStackTypes";
 import type { CardThreads } from "./cardThreads";
 import { waitingCardWords } from "./idleWakes";
-import { leavesMergesForTask } from "./leaveMergesProject";
 import { checkPutOffUntil, putOffCheckHostOf } from "./putOffChecks";
 import type { PutOffs } from "./putOffs";
 import { revisionLine } from "./revisionLine";
@@ -175,11 +174,7 @@ export class CardEmits {
         const merge = mergeEffectOf(action);
         return (
           merge !== undefined &&
-          leavesMergesForTask(
-            { options: { tasks: this.host.tasks } },
-            input.taskId as string,
-            merge.review,
-          ) === true
+          this.host.leavesMergesForMerge?.(input.taskId as string, merge.review) === true
         );
       })
     )

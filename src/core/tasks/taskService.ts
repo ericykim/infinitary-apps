@@ -318,14 +318,7 @@ export type TaskServiceOptions = {
           Partial<
             Pick<
               RepoView,
-              | "name"
-              | "origin"
-              | "kind"
-              | "runsIn"
-              | "runsOn"
-              | "batchBranch"
-              | "batchNames"
-              | "leaveMerges"
+              "name" | "origin" | "kind" | "runsIn" | "runsOn" | "batchBranch" | "batchNames"
             >
           >)
       | undefined;
@@ -1290,8 +1283,7 @@ export class TaskService {
   repoOf(
     repoId: string,
   ):
-    | (PolicyRepo &
-        Partial<Pick<RepoView, "name" | "origin" | "batchBranch" | "batchNames" | "leaveMerges">>)
+    | (PolicyRepo & Partial<Pick<RepoView, "name" | "origin" | "batchBranch" | "batchNames">>)
     | undefined {
     return this.options.repos?.get(repoId);
   }

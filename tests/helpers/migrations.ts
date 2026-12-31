@@ -256,7 +256,7 @@ export const REVERSE_MIGRATION_66 = `${REVERSE_USAGE_REQUEST_FACTS}
 `;
 /** Migration 65's live attachment, undone: the `cards` column. */
 export const REVERSE_MIGRATION_65 = "ALTER TABLE cards DROP COLUMN attachment_json;\n";
-/** Whether a project leaves merges to the person (docs/saved-data/project-leave-merges.md), the newest project column, undone first. */
+/** Whether a project leaves merges to the person (docs/saved-data/leave-merges.md), the newest project column, undone first. */
 export const REVERSE_PROJECT_LEAVE_MERGES = "ALTER TABLE repos DROP COLUMN leave_merges;\n";
 /** A project's batch branch names on their way in and out (docs/saved-data/project-batch-names.md), undone after the later leave-merges column. */
 export const REVERSE_PROJECT_BATCH_NAMES = `${REVERSE_PROJECT_LEAVE_MERGES}ALTER TABLE repos DROP COLUMN batch_names_json;\n`;
