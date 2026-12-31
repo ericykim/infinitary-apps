@@ -1,6 +1,7 @@
 import type { CustomLink } from "@shared/customLink";
 import type { DeviceSignIns } from "../devices/deviceSignIns";
 import type { AccountVault } from "../pi/accountVault";
+import { linkConnectionsFor } from "../pi/customLinkConnections";
 import { CustomLinks } from "./customLinks";
 
 type HomeCustomLinksDeps = {
@@ -8,7 +9,7 @@ type HomeCustomLinksDeps = {
     getCustomLinks: () => CustomLink[];
     setCustomLinks: (links: CustomLink[]) => void;
   };
-  vault: Pick<AccountVault, "customLinkConnections">;
+  vault: Pick<AccountVault, "customViews" | "list">;
   deviceSignIns: Pick<DeviceSignIns, "deviceIds" | "lastSaidAccounts">;
   deviceById: (deviceId: string) => { name?: string } | undefined;
   devices: {
@@ -28,7 +29,7 @@ export function homeCustomLinks({
   return new CustomLinks({
     getLinks: () => settings.getCustomLinks(),
     setLinks: (links) => settings.setCustomLinks(links),
-    home: () => vault.customLinkConnections(),
+    home: () => linkConnectionsFor(vault.customViews(), vault.list()),
     devices: {
       ids: () => deviceSignIns.deviceIds(),
       said: (deviceId) => deviceSignIns.lastSaidAccounts(deviceId),

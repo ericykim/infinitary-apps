@@ -65,7 +65,7 @@ import type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accoun
 import { AccountVaultCustom } from "./accountVaultCustom";
 import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
-import { linkConnectionsFor, OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
+import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
 import {
   holdUnderBudget,
@@ -434,13 +434,14 @@ export class AccountVault {
   customDiscover(draftId: string) {
     return this.pi.custom.discover(draftId);
   }
-  customCancel = (draftId: string) => this.pi.custom.cancel(draftId);
+  customCancel(draftId: string) {
+    this.pi.custom.cancel(draftId);
+  }
   customViews() {
     return this.list()
       .filter((account) => isCustomApiProvider(account.providerId))
       .map((account) => this.pi.custom.view(account.id, account.label, account.enabled));
   }
-  customLinkConnections = () => linkConnectionsFor(this.customViews(), this.list());
   /** Each saved custom connection's credential settings as `customViews` gives them, building no view. */
   customCredentialFacts() {
     return this.list()
