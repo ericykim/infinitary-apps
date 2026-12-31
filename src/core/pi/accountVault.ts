@@ -65,9 +65,8 @@ import type { AccountCutOff, AccountRecord, HoldSeen, QuotaWait } from "./accoun
 import { AccountVaultCustom } from "./accountVaultCustom";
 import type { AccountVaultOptions } from "./accountVaultOptions";
 import { COPILOT_PROVIDER_ID, copilotMeterAuth } from "./copilotMeter";
-import { OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
+import { linkConnectionsFor, OPENAI_VOICE_MISSES, type OpenAiVoiceMiss } from "./customApiAccounts";
 import { type CustomApiSecrets, startCustomApiKeys } from "./customApiKeys";
-import { linkConnectionsFor } from "./customLinkConnections";
 import {
   holdUnderBudget,
   newCutOff,
@@ -435,9 +434,7 @@ export class AccountVault {
   customDiscover(draftId: string) {
     return this.pi.custom.discover(draftId);
   }
-  customCancel(draftId: string) {
-    this.pi.custom.cancel(draftId);
-  }
+  customCancel = (draftId: string) => this.pi.custom.cancel(draftId);
   customViews() {
     return this.list()
       .filter((account) => isCustomApiProvider(account.providerId))

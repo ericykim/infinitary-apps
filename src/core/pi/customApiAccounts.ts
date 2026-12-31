@@ -1704,3 +1704,5 @@ function failureOf(error: unknown, stage: CustomApiFailure["stage"]): CustomApiF
     ...(error.baseSuggestion ? { suggestion: error.baseSuggestion } : {}),
   };
 }
+
+export { linkConnectionsFor } from "./customLinkConnections";
