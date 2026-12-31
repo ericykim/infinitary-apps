@@ -38,7 +38,6 @@ import type { CardLinkInput } from "./cardLinks/cardLinkInput";
 import type { CardLinks } from "./cardLinks/cardLinks";
 import type { ComputerPort } from "./computers/computers";
 import type { HomeSource } from "./connection/connection";
-import type { CustomLinks } from "./customLinks/customLinks";
 import type { DecisionModels } from "./decisions/decisionModel";
 import type { EventScreenOffer } from "./decisions/eventScreenOffer";
 import type { startCorrections } from "./decisions/startCorrections";
@@ -155,8 +154,6 @@ export type CoreServiceOptions = {
  */
 export type CoreServices = {
   runbooks: Runbooks;
-  /** Links between the home's custom connections and the work computers' own (`docs/custom-api.md`, "Linked connections"). */
-  customLinks: CustomLinks;
   /**
    * Runs work as a named step for the freeze recorder (docs/freeze-recorder.md,
    * "Work outside the pass"); with no recorder, or absent, the work only runs.

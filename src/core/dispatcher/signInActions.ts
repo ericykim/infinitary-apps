@@ -1,5 +1,6 @@
 import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
 import type { CoreServices } from "../coreServices";
+import { homeCustomLinks } from "../customLinks/homeCustomLinks";
 import type { AuthInteractionBridge } from "../pi/piAuth";
 
 type SignInActionChannel = Extract<
@@ -54,6 +55,13 @@ export function signInActionHandlers(
     stoppable: helpers.stoppable,
     claudeSignInEnded: (accountId: string) => services.claudeSignInEnded(accountId),
   };
+  const customLinks = homeCustomLinks({
+    settings: services.settings,
+    vault: services.vault,
+    deviceSignIns: services.deviceSignIns,
+    deviceById: (id) => services.devices.list().find((device) => device.id === id),
+    devices: services.devices,
+  });
 
   return {
     "inf:accounts:custom:profiles": (deviceId) => at(deviceId).custom.profiles(),
@@ -69,10 +77,10 @@ export function signInActionHandlers(
       at(deviceId).custom.save(draftId, paused, { reapplyCustomFile: helpers.reapplyCustomFile }),
     "inf:accounts:custom:recheck": (accountId, deviceId) => at(deviceId).custom.recheck(accountId),
     "inf:accounts:custom-link:view": (deviceId, remoteProviderId) =>
-      services.customLinks.view(deviceId, remoteProviderId),
-    "inf:accounts:custom-link:save": (link) => services.customLinks.save(link),
+      customLinks.view(deviceId, remoteProviderId),
+    "inf:accounts:custom-link:save": (link) => customLinks.save(link),
     "inf:accounts:custom-link:remove": (deviceId, remoteProviderId) =>
-      services.customLinks.remove(deviceId, remoteProviderId),
+      customLinks.remove(deviceId, remoteProviderId),
 
     "inf:accounts:add": async (providerId, type, options) =>
       at(options?.deviceId).add(
